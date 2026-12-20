@@ -206,7 +206,11 @@
     </div>
     <div class="group" id="ctxImage">
       <button id="btnCrop" title="Bildausschnitt verschieben und zoomen"><span class="ico">✂</span> Ausschnitt</button>
-      <button id="btnBorder" title="Weißer Rand mit Schatten"><span class="ico">▢</span> Rand</button>
+      <select id="selBorder" title="Rand um das Foto">
+        <option value="none">Kein Rand</option>
+        <option value="#ffffff">Weißer Rand</option>
+        <option value="#000000">Schwarzer Rand</option>
+      </select>
       <div class="sep"></div>
     </div>
     <div class="group" id="ctxCommon">
@@ -381,11 +385,15 @@ function pageToLocal(it, px, py) {
   return { x: dx * c + dy * s, y: -dx * s + dy * c };
 }
 
+// Der Rand liegt innerhalb des Rahmens (w × h); das Foto füllt die Innenfläche fw × fh.
 function coverGeom(it) {
-  const k = Math.max(it.w / it.iw, it.h / it.ih) * it.zoom;
+  const b = it.border || 0;
+  const fw = Math.max(1, it.w - 2 * b), fh = Math.max(1, it.h - 2 * b);
+  const k = Math.max(fw / it.iw, fh / it.ih) * it.zoom;
   const dw = it.iw * k, dh = it.ih * k;
-  return { dw, dh, offx: it.cx * (dw - it.w) / 2, offy: it.cy * (dh - it.h) / 2 };
+  return { dw, dh, fw, fh, offx: it.cx * (dw - fw) / 2, offy: it.cy * (dh - fh) / 2 };
 }
+function defaultBorder(it) { return Math.max(1.5, Math.min(it.w, it.h) * 0.045); }
 
 // k = Pixel pro mm auf der Ziel-Canvas (für Schatten, die nicht mitskaliert werden)
 function drawImageItem(c, it, src, k) {
@@ -393,21 +401,20 @@ function drawImageItem(c, it, src, k) {
   c.translate(it.x, it.y);
   c.rotate(it.rot);
   if (it.border > 0) {
-    const b = it.border;
     c.save();
-    c.shadowColor = 'rgba(0,0,0,.28)';
-    c.shadowBlur = 1.6 * k;
+    c.shadowColor = 'rgba(0,0,0,.35)';
+    c.shadowBlur = 1.8 * k;
     c.shadowOffsetY = 0.5 * k;
-    c.fillStyle = '#fff';
-    c.fillRect(-it.w / 2 - b, -it.h / 2 - b, it.w + 2 * b, it.h + 2 * b);
+    c.fillStyle = it.borderColor || '#ffffff';
+    c.fillRect(-it.w / 2, -it.h / 2, it.w, it.h);
     c.restore();
   }
-  c.beginPath();
-  c.rect(-it.w / 2, -it.h / 2, it.w, it.h);
-  c.clip();
   const g = coverGeom(it);
+  c.beginPath();
+  c.rect(-g.fw / 2, -g.fh / 2, g.fw, g.fh);
+  c.clip();
   if (src) c.drawImage(src, -g.dw / 2 + g.offx, -g.dh / 2 + g.offy, g.dw, g.dh);
-  else { c.fillStyle = '#ccd2d8'; c.fillRect(-it.w / 2, -it.h / 2, it.w, it.h); }
+  else { c.fillStyle = '#ccd2d8'; c.fillRect(-g.fw / 2, -g.fh / 2, g.fw, g.fh); }
   c.restore();
 }
 
@@ -596,7 +603,7 @@ function snapshot() {
 }
 function fingerprint(s) {
   return [s.format, s.landscape, s.bg, s.gap, s.template].join() + '|' + s.items.map(it =>
-    [it.id, it.x, it.y, it.w, it.h, it.rot, it.cx, it.cy, it.zoom, it.border,
+    [it.id, it.x, it.y, it.w, it.h, it.rot, it.cx, it.cy, it.zoom, it.border, it.borderColor,
      it.size, it.text, it.color, it.font, it.bold].join()).join('|');
 }
 function beginChange() { if (!openChange) openChange = snapshot(); }
@@ -705,9 +712,8 @@ const TEMPLATES = {
   verstreut(imgs, r, gap, aspect) {
     const cells = gridIn(r, imgs.length, Math.max(gap, 4), aspect);
     return cells.map(c => {
-      const b = Math.max(1.5, Math.min(c.w, c.h) * 0.045);
-      const f = 1.06;
-      const w = (c.w - 2 * b) * f, h = (c.h - 2 * b) * f;
+      const w = c.w * 0.98, h = c.h * 0.98;
+      const b = Math.max(1.5, Math.min(w, h) * 0.05);
       const jx = (Math.random() - 0.5) * c.w * 0.08, jy = (Math.random() - 0.5) * c.h * 0.08;
       return { x: c.x + c.w / 2 - w / 2 + jx, y: c.y + c.h / 2 - h / 2 + jy, w, h,
                rot: (Math.random() - 0.5) * 0.24, border: b };
@@ -730,7 +736,10 @@ function applyTemplate() {
   imgs.forEach((it, i) => {
     const c = cells[i];
     Object.assign(it, { x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h,
-                        rot: c.rot || 0, cx: 0, cy: 0, zoom: 1, border: c.border || 0 });
+                        rot: c.rot || 0, cx: 0, cy: 0, zoom: 1 });
+    // Selbst gewählter Rand bleibt erhalten; „Verstreut“ bringt sonst seinen weißen Rand mit
+    if (it.borderUser) { if (it.border > 0) it.border = defaultBorder(it); }
+    else { it.border = c.border || 0; it.borderColor = '#ffffff'; }
   });
   state.items = [...imgs, ...state.items.filter(i => i.type !== 'image')];
   state.layoutDirty = false;
@@ -750,7 +759,7 @@ function hitItem(pg) {
   for (let i = state.items.length - 1; i >= 0; i--) {
     const it = state.items[i];
     const l = pageToLocal(it, pg.x, pg.y);
-    const pad = it.type === 'image' ? it.border : Math.max(1.5, 6 / view.s);
+    const pad = it.type === 'image' ? 0 : Math.max(1.5, 6 / view.s);
     if (Math.abs(l.x) <= it.w / 2 + pad && Math.abs(l.y) <= it.h / 2 + pad) return it;
   }
   return null;
@@ -768,8 +777,7 @@ function hitHandle(it, p, tol) {
 
 function aabb(it) {
   const c = Math.abs(Math.cos(it.rot)), s = Math.abs(Math.sin(it.rot));
-  const b = it.type === 'image' ? it.border : 0;
-  const w = it.w + 2 * b, h = it.h + 2 * b;
+  const w = it.w, h = it.h;
   const hw = (w * c + h * s) / 2, hh = (w * s + h * c) / 2;
   return { x0: it.x - hw, x1: it.x + hw, y0: it.y - hh, y1: it.y + hh, cx: it.x, cy: it.y };
 }
@@ -813,7 +821,7 @@ function minScale(s) {
 }
 function applyScale(it, s, f) {
   f = Math.max(f, minScale(s));
-  if (it.type === 'image') { it.w = s.w * f; it.h = s.h * f; }
+  if (it.type === 'image') { it.w = s.w * f; it.h = s.h * f; it.border = (s.border || 0) * f; }
   else { it.size = s.size * f; syncText(it); }
 }
 
@@ -914,7 +922,7 @@ function updateSingle(p) {
       const c = Math.cos(s.rot), sn = Math.sin(s.rot);
       const lx = dx * c + dy * sn, ly = -dx * sn + dy * c;
       const geo = coverGeom(s);
-      const rx = (geo.dw - s.w) / 2, ry = (geo.dh - s.h) / 2;
+      const rx = (geo.dw - geo.fw) / 2, ry = (geo.dh - geo.fh) / 2;
       it.cx = rx > 0.01 ? clamp(s.cx + lx / rx, -1, 1) : 0;
       it.cy = ry > 0.01 ? clamp(s.cy + ly / ry, -1, 1) : 0;
       break;
@@ -1013,6 +1021,11 @@ function endPointer(e) {
     if (gesture) {
       if (gesture.kind === 'tapEmpty') setSelected(null);
       else if (gesture.kind === 'move' && !gesture.moved) handleTap(gesture.it);
+      else if (['scale', 'resize', 'rotate'].includes(gesture.kind) && !gesture.moved) {
+        // Griff nur angetippt, nicht gezogen: das Foto darunter auswählen (Griffe ragen über Nachbarn)
+        const s0 = gesture.s0, under = hitItem(toPage(s0.x, s0.y));
+        if (under && under !== gesture.it) setSelected(under);
+      }
     }
     gesture = null;
     guides = [];
@@ -1094,7 +1107,8 @@ async function loadPhoto(file) {
   pctx.drawImage(img, 0, 0, pc.width, pc.height);
   img.src = '';
   return { id: nextId++, order: nextOrder++, type: 'image', src: url, iw, ih, preview: pc,
-           x: 0, y: 0, w: 10, h: 10, rot: 0, cx: 0, cy: 0, zoom: 1, border: 0 };
+           x: 0, y: 0, w: 10, h: 10, rot: 0, cx: 0, cy: 0, zoom: 1,
+           border: 0, borderColor: '#ffffff', borderUser: false };
 }
 
 async function addFiles(fileList) {
@@ -1333,7 +1347,7 @@ function updateUI() {
       $('btnBold').classList.toggle('on', it.bold);
     } else {
       $('btnCrop').classList.toggle('on', state.cropMode);
-      $('btnBorder').classList.toggle('on', it.border > 0);
+      $('selBorder').value = it.border > 0 ? (it.borderColor || '#ffffff') : 'none';
     }
     $('ctxHint').textContent = state.cropMode
       ? 'Foto im Rahmen verschieben, mit zwei Fingern oder Mausrad zoomen'
@@ -1445,9 +1459,12 @@ $('inpColor').addEventListener('change', endChange);
 $('btnBold').addEventListener('click', () => commit(() => { const it = state.selected; it.bold = !it.bold; syncText(it); }));
 
 $('btnCrop').addEventListener('click', toggleCrop);
-$('btnBorder').addEventListener('click', () => commit(() => {
-  const it = state.selected;
-  it.border = it.border > 0 ? 0 : Math.max(1.5, Math.min(it.w, it.h) * 0.045);
+$('selBorder').addEventListener('change', e => commit(() => {
+  const it = state.selected, v = e.target.value;
+  it.borderUser = true;
+  if (v === 'none') { it.border = 0; return; }
+  if (!(it.border > 0)) it.border = defaultBorder(it);
+  it.borderColor = v;
 }));
 $('btnFront').addEventListener('click', () => commit(() => {
   const it = state.selected;

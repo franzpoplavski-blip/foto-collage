@@ -8,7 +8,11 @@ Einfacher Collagen-Generator, der komplett im Browser läuft. Die Fotos verlasse
 2. Danach ist alles frei veränderbar:
    - Ziehen verschiebt das Foto, die Ecken vergrößern es, der Kreis oben dreht es (Touch: mit zwei Fingern zoomen und drehen).
    - Die Punkte an den Seiten ändern den Bildrahmen.
-   - **Ausschnitt** (oder Foto doppelt antippen): Das Foto im Rahmen verschieben und zoomen.
+   - **Ausschnitt** (oder Foto doppelt antippen) zum Zuschneiden:
+     - Kanten und Ecken ziehen schneidet zu. Das Foto bleibt dabei stehen, und die Kanten stoppen am Bildrand. Die ganze Kante ist greifbar, nicht nur ein Punkt.
+     - Mit einem Finger verschiebt man das Foto im Rahmen, mit zwei Fingern zoomt man es.
+     - **✓ Fertig** beendet das Zuschneiden.
+   - **Rand**: kein, weißer oder schwarzer Rand, jeweils mit leichtem Schatten. Ein selbst gewählter Rand bleibt auch beim Neu-Anordnen erhalten.
    - **Text** fügt einen Titel hinzu; doppelt antippen zum Bearbeiten.
 3. **Ansicht zoomen**, um bei vielen Fotos genauer zu arbeiten:
    - Mit den Knöpfen **− / + unten rechts**. Ein Tipp auf die Prozentzahl zeigt wieder die ganze Seite.
@@ -30,6 +34,17 @@ Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schr
 - `manifest.webmanifest`, `sw.js`, `icons/`: nur für die installierbare Version (PWA)
 
 Nach Änderungen an den Dateien die Versionsnummer `CACHE` in `sw.js` erhöhen, damit installierte Apps das Update bekommen.
+
+## Tests
+
+Automatische Browser-Tests (in Edge ohne sichtbares Fenster, nur PowerShell nötig):
+
+```
+powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
+powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only zoom -Screenshots
+```
+
+Jede Datei `tests\*.test.js` wird in eine Kopie von `index.html` eingesetzt. Sie meldet Zeilen mit `PASS …` oder `FAIL …`, und das Skript endet bei Fehlern mit Exitcode 1. Echte Touch-Gesten und AirPrint lassen sich nur auf dem Gerät prüfen.
 
 ## Bekannte Grenzen
 

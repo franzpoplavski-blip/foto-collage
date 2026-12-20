@@ -20,7 +20,7 @@ Einfacher Collagen-Generator, der komplett im Browser läuft. Die Fotos verlasse
    - **PC:** Strg + Mausrad (oder Touchpad-Geste) zoomt; das Mausrad allein oder Ziehen auf freier Fläche verschiebt die Ansicht.
 4. **Als Bild (PNG)**, **Als PDF** oder **Drucken**. Der Export erfolgt mit 300 dpi im gewählten Papierformat.
 
-Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schritten), Strg+Z macht rückgängig, Esc hebt die Auswahl auf, + / − zoomen, 0 zeigt die ganze Seite.
+Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schritten), Strg+Z macht rückgängig, Esc beendet das Zuschneiden bzw. hebt die Auswahl auf, + / − zoomen, 0 zeigt die ganze Seite.
 
 ## Sprachen
 
@@ -36,13 +36,17 @@ Außer Deutsch und Englisch wurden die Übersetzungen nicht von Muttersprachlern
 ## Auf Geräte bringen
 
 - **Windows, Linux, Android:** `index.html` per Doppelklick bzw. in der Dateien-App öffnen. Es wird nur diese eine Datei gebraucht.
-- **iPhone/iPad:** iOS führt lokale HTML-Dateien nicht aus. Den Ordner deshalb einmal über https bereitstellen (z. B. GitHub Pages), die Adresse in Safari öffnen und über *Teilen → Zum Home-Bildschirm* hinzufügen. Danach läuft die App auch offline.
+- **iPhone/iPad:** iOS führt lokale HTML-Dateien nicht aus. Deshalb https://franzpoplavski-blip.github.io/foto-collage/ in Safari öffnen und über *Teilen → Zum Home-Bildschirm* hinzufügen. Danach läuft die App auch offline. Nach einem Update die App einmal ganz schließen und neu öffnen.
   Drucken: **Drucken → Jetzt drucken** öffnet den AirPrint-Dialog. Alternativ das PDF über **Teilen … → Drucken** ausgeben.
 
 ## Dateien
 
 - `index.html`: die komplette App (HTML, CSS und JavaScript in einer Datei)
 - `manifest.webmanifest`, `sw.js`, `icons/`: nur für die installierbare Version (PWA)
+- `tests/`: automatische Tests (siehe unten)
+- `CLAUDE.md`: technische Notizen für die Weiterentwicklung mit Claude
+
+Quellcode: https://github.com/franzpoplavski-blip/foto-collage
 
 Nach Änderungen an den Dateien die Versionsnummer `CACHE` in `sw.js` erhöhen, damit installierte Apps das Update bekommen.
 

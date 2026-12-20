@@ -28,7 +28,7 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 
 ## Architecture of `index.html` (JS)
 - **Languages (i18n):**
-  - Dictionary `I18N` at the start of the script: 20 languages, in the order of the user's list, each with the same ~85 keys. `LANGS` holds the selection with native names, `RTL_LANGS` = ar, ur.
+  - Dictionary `I18N` at the start of the script: 20 languages, in the order of the user's list, each with the same 82 keys. `LANGS` holds the selection with native names, `RTL_LANGS` = ar, ur.
   - Translate only with `t(key, {param})`. Placeholders are `{size}`, `{msg}` and `{n}`. Missing keys fall back to `en`, then `de`.
   - **No UI text may be hard-coded.** In the HTML use `data-i18n` (textContent), `data-i18n-title`, `-placeholder`, `-aria` and `-alt`. In JS use `t()`. Don't name local variables `t`: they shadow the function and give a TDZ error.
   - `applyLanguage()` sets the texts, `lang`/`dir` on `<html>`, font names (`font_<key>`) and the drop text (`data-drop` → CSS `attr()`), then calls `updateUI()`.
@@ -43,7 +43,7 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 - **Text item:** `{type:'text', text, font (key of FONTS), bold, color, size (mm = line height/1.2), x,y,w,h,rot}`. `w`/`h` come from `syncText()`. Call it after every text, font or size change.
 - **Drawing:** `draw()` renders the preview. Items that stick out past the page edge are drawn faded at 30 %. Then come the crop ghost, snap guides and selection handles in screen px. `drawImageItem(c, it, src, k)`: `k` = canvas px per mm, needed for `shadowBlur`, which ignores the transform.
 - **Export:** `renderExport()` renders at 300 dpi, capped at 16 MP (iOS canvas limit). Original images are loaded **one after another** and released again, for iPad memory. `makePdf()` writes a minimal PDF by hand (one page, JPEG as DCTDecode).
-- **Export dialog:** after rendering it opens with "Speichern", "Teilen …" and "Jetzt drucken". On iOS, share and print need a fresh user gesture, so **never call them directly after async work**.
+- **Export dialog:** after rendering it opens with Save, Share and Print now (keys `save`, `share`, `print_now`). On iOS, share and print need a fresh user gesture, so **never call them directly after async work**.
 - **Templates:** `TEMPLATES.{raster,gross,mosaik,verstreut}(imgs, rect, gap, avgAspect)` return cells in mm. `applyTemplate()` lays out all images in `order` order and resets crop, zoom and rotation.
 - **`layoutDirty`:** set once the user changes an image by hand. While it is false, adding or deleting photos and changing format or gap re-apply the template; after that the manual layout is kept, and format changes scale proportionally.
 - **Interaction:** Tapping a handle without dragging selects the item underneath (handles stick out over neighbours). Pointer Events in `startSingle/updateSingle/startPinch/updatePinch/endPointer`. Gesture kinds: `move, scale (corners, uniform), resize (edges, opposite edge fixed), rotate, crop, pinch, tapEmpty, pan, viewPinch`. Snapping is in `applySnap()`; angles snap to 90° within 3.5°.
@@ -54,7 +54,7 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
   - Format changes reset the zoom. Safari `gesturestart` is suppressed on the stage.
   - `#ctxBar` stays visible as soon as there are items (it shows a hint text when nothing is selected), with a **fixed height of 57 px and no wrapping** (it scrolls sideways and the hint ellipsizes). Otherwise the canvas would change size on the first touch and break two-finger gestures. A test checks this at several widths.
 - **Edge handles and cropping (`resizeFrame`):** edges move the frame while the photo stays in place on the page (same size and position); `zoom`, `cx` and `cy` are recalculated. Only when the frame grows past the photo is the photo enlarged as little as necessary.
-- **Crop mode** (`state.cropMode`, button "Ausschnitt"/"✓ Fertig", or double-tap):
+- **Crop mode** (`state.cropMode`; button `#btnCrop` with `#cropIco` ✂/✓ and `#cropLbl` = `t('crop')`/`t('crop_done')`; or double-tap; Esc leaves it):
   - No normal handles and no rotate handle. Instead `hitCropEdge()` makes a band along every edge and corner grabbable (touch 30 px, mouse 14 px; inside at most 30 % of the frame), and there corners crop as well, never scale.
   - Edges stop at the image edge (`g.crop`).
   - One finger on the photo, including the faded part outside the frame, moves it (`crop`).
@@ -86,5 +86,8 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 ## Open points / ideas
 - On the phone, the top bar has to be swiped sideways; that may not be obvious.
 - On desktop the top bar wraps onto two lines at about 1280 px.
-- Waiting on iPad feedback about the reworked crop mode and AirPrint (as of 2026-12-20). The user has already confirmed that zoom works.
+- Waiting on iPad feedback about the reworked crop mode and AirPrint (as of 2026-12-20). The user has confirmed on the iPad that zoom and the language switch work.
 - At 500 % zoom the working copy (max. 1400 px) can look slightly soft; the export always uses the original.
+- zh-TW (Taiwan) currently gets simplified Mandarin (`zh`). A traditional-script variant would be a 21st language.
+- The translations still need native-speaker review (see "Languages").
+- Git warns "LF will be replaced by CRLF" on commit (`core.autocrlf`); that is harmless and needs no fix.

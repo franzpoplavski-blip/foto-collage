@@ -48,7 +48,10 @@
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     justify-content: center;
   }
-  #ctxBar { background: #f6f8fa; min-height: 57px; }
+  /* Feste Höhe, nie umbrechen: sonst springt die Arbeitsfläche beim Auswählen */
+  #ctxBar { background: #f6f8fa; height: 57px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #ctxBar::-webkit-scrollbar { display: none; }
+  #ctxHint { flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #ctxIdle { line-height: 40px; white-space: nowrap; }
   .group { display: flex; gap: 6px; align-items: center; flex: none; }
   .sep { width: 1px; align-self: stretch; background: var(--border); flex: none; }
@@ -219,7 +222,6 @@
       <button id="btnRot" title="Um 90° drehen"><span class="ico">⟳</span> 90°</button>
       <button id="btnDelete" title="Löschen (Entf)"><span class="ico">🗑</span> Löschen</button>
     </div>
-    <div class="spacer"></div>
     <span class="lbl hide-narrow" id="ctxHint"></span>
   </div>
 
@@ -554,9 +556,57 @@ function handles(it) {
   return list;
 }
 
+// Ausschnitt-Modus: Welche Kante(n) liegen unter dem Finger? Greifbar ist ein Streifen
+// entlang der ganzen Kante (außen tol px, innen höchstens 30 % des Rahmens).
+function hitCropEdge(it, p, tol) {
+  const pg = toPage(p.x, p.y), l = pageToLocal(it, pg.x, pg.y);
+  const t = tol / view.s, hw = it.w / 2, hh = it.h / 2;
+  const dN = l.y + hh, dS = hh - l.y, dW = l.x + hw, dE = hw - l.x;   // > 0 = innen
+  if (Math.min(dN, dS, dW, dE) < -t) return null;
+  const inY = Math.min(t, it.h * 0.3), inX = Math.min(t, it.w * 0.3);
+  const near = (d, inside) => d >= -t && d <= inside;
+  let v = '', h = '';
+  if (near(dN, inY) && !(near(dS, inY) && dS < dN)) v = 'n'; else if (near(dS, inY)) v = 's';
+  if (near(dW, inX) && !(near(dE, inX) && dE < dW)) h = 'w'; else if (near(dE, inX)) h = 'e';
+  return (v + h) || null;
+}
+
+function drawCropFrame(it) {
+  const hw = it.w / 2, hh = it.h / 2, u = 1 / view.s;          // u = 1 Bildschirm-px in mm
+  const P = (x, y) => localToScreen(it, x, y);
+  const line = (pts, width, color) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => { const q = P(x, y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+    ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  // Drittel-Linien
+  for (const f of [-1 / 6, 1 / 6]) {
+    line([[f * it.w, -hh], [f * it.w, hh]], 1, 'rgba(255,255,255,.75)');
+    line([[-hw, f * it.h], [hw, f * it.h]], 1, 'rgba(255,255,255,.75)');
+  }
+  line([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]], 2, '#e07b00');
+  // Eckwinkel und Kantenbalken, gut sichtbar und mit dem Finger zu treffen
+  const L = Math.min(22 * u, it.w / 3, it.h / 3), B = Math.min(14 * u, it.w / 4, it.h / 4);
+  const o = 2 * u;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const cx = sx * (hw + o), cy = sy * (hh + o);
+    line([[cx, cy - sy * L], [cx, cy], [cx - sx * L, cy]], 5, '#fff');
+    line([[cx, cy - sy * L], [cx, cy], [cx - sx * L, cy]], 3, '#e07b00');
+  }
+  for (const [x0, y0, x1, y1] of [[-B, -hh - o, B, -hh - o], [-B, hh + o, B, hh + o],
+                                  [-hw - o, -B, -hw - o, B], [hw + o, -B, hw + o, B]]) {
+    line([[x0, y0], [x1, y1]], 5, '#fff');
+    line([[x0, y0], [x1, y1]], 3, '#e07b00');
+  }
+  ctx.restore();
+}
+
 function drawSelection() {
   const it = state.selected;
   if (!it) return;
+  if (state.cropMode && it.type === 'image') { drawCropFrame(it); return; }
   const hw = it.w / 2, hh = it.h / 2;
   const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => localToScreen(it, x, y));
   const color = state.cropMode ? '#e07b00' : '#2f6fb0';
@@ -842,7 +892,21 @@ function startSingle(p) {
   const pg = toPage(p.x, p.y);
   const tol = p.type === 'touch' ? 24 : 12;
   const sel = state.selected;
-  if (sel) {
+  if (sel && state.cropMode && sel.type === 'image') {
+    // Kanten/Ecken schneiden zu, das Foto selbst (auch der blasse Teil) wird verschoben
+    const h = hitCropEdge(sel, p, p.type === 'touch' ? 30 : 14);
+    if (h) {
+      beginChange();
+      gesture = { kind: 'resize', handle: h, crop: true, it: sel, start: { ...sel }, p0: pg, s0: p };
+      return;
+    }
+    const l = pageToLocal(sel, pg.x, pg.y), geo = coverGeom(sel);
+    if (Math.abs(l.x - geo.offx) <= geo.dw / 2 && Math.abs(l.y - geo.offy) <= geo.dh / 2) {
+      beginChange();
+      gesture = { kind: 'crop', it: sel, start: { ...sel }, p0: pg, s0: p };
+      return;
+    }
+  } else if (sel) {
     const h = hitHandle(sel, p, tol);
     if (h) {
       beginChange();
@@ -852,11 +916,6 @@ function startSingle(p) {
     }
   }
   const hit = hitItem(pg);
-  if (hit && state.cropMode && hit === sel && sel.type === 'image') {
-    beginChange();
-    gesture = { kind: 'crop', it: sel, start: { ...sel }, p0: pg, s0: p };
-    return;
-  }
   if (hit) {
     if (hit !== sel) setSelected(hit);
     beginChange();
@@ -898,19 +957,9 @@ function updateSingle(p) {
       applyScale(it, s, d1 / Math.max(d0, 1e-6));
       break;
     }
-    case 'resize': {
-      const L = pageToLocal(s, pg.x, pg.y);
-      let w = s.w, h = s.h, sx = 0, sy = 0;
-      if (g.handle === 'e') { w = Math.max(MIN_SIZE, L.x + s.w / 2); sx = (w - s.w) / 2; }
-      if (g.handle === 'w') { w = Math.max(MIN_SIZE, s.w / 2 - L.x); sx = -(w - s.w) / 2; }
-      if (g.handle === 's') { h = Math.max(MIN_SIZE, L.y + s.h / 2); sy = (h - s.h) / 2; }
-      if (g.handle === 'n') { h = Math.max(MIN_SIZE, s.h / 2 - L.y); sy = -(h - s.h) / 2; }
-      const c = Math.cos(s.rot), sn = Math.sin(s.rot);
-      it.w = w; it.h = h;
-      it.x = s.x + sx * c - sy * sn;
-      it.y = s.y + sx * sn + sy * c;
+    case 'resize':
+      resizeFrame(g, it, s, pg);
       break;
-    }
     case 'rotate': {
       const a0 = Math.atan2(g.p0.y - s.y, g.p0.x - s.x);
       const a1 = Math.atan2(pg.y - s.y, pg.x - s.x);
@@ -934,6 +983,38 @@ function updateSingle(p) {
 
 // Zwei Finger: auf dem ausgewählten Foto wird das Foto verändert,
 // sonst (Hintergrund oder nicht ausgewähltes Foto) die Ansicht gezoomt.
+// Rahmenkanten verschieben (g.handle enthält n/s/e/w), gegenüberliegende Kanten bleiben fest.
+// Das Foto bleibt dabei auf der Seite stehen (gleiche Größe und Lage) – es wird also
+// zugeschnitten statt neu eingepasst. Nur wenn der Rahmen über das Foto hinaus wächst,
+// wird das Foto so wenig wie nötig vergrößert. Im Ausschnitt-Modus stoppen die Kanten am Bildrand.
+function resizeFrame(g, it, s, pg) {
+  const P = pageToLocal(s, pg.x, pg.y), P0 = pageToLocal(s, g.p0.x, g.p0.y);
+  const dx = P.x - P0.x, dy = P.y - P0.y, hd = g.handle;
+  const b = s.border || 0, min = MIN_SIZE + 2 * b;
+  const geo = coverGeom(s);
+  const lim = g.crop
+    ? { l: geo.offx - geo.dw / 2 - b, r: geo.offx + geo.dw / 2 + b, t: geo.offy - geo.dh / 2 - b, b: geo.offy + geo.dh / 2 + b }
+    : { l: -Infinity, r: Infinity, t: -Infinity, b: Infinity };
+  let l = -s.w / 2, r = s.w / 2, t = -s.h / 2, bt = s.h / 2;
+  if (hd.includes('e')) r = clamp(r + dx, l + min, Math.max(l + min, lim.r));
+  if (hd.includes('w')) l = clamp(l + dx, Math.min(r - min, lim.l), r - min);
+  if (hd.includes('s')) bt = clamp(bt + dy, t + min, Math.max(t + min, lim.b));
+  if (hd.includes('n')) t = clamp(t + dy, Math.min(bt - min, lim.t), bt - min);
+  const w = r - l, h = bt - t, cxL = (l + r) / 2, cyL = (t + bt) / 2;
+  const c = Math.cos(s.rot), sn = Math.sin(s.rot);
+  it.w = w; it.h = h;
+  it.x = s.x + cxL * c - cyL * sn;
+  it.y = s.y + cxL * sn + cyL * c;
+  if (it.type !== 'image') return;
+  const fw = Math.max(1, w - 2 * b), fh = Math.max(1, h - 2 * b);
+  const k0 = Math.max(fw / s.iw, fh / s.ih);              // Maßstab, der den Rahmen gerade füllt
+  it.zoom = Math.max(1, (geo.dw / s.iw) / k0);
+  const dw = s.iw * k0 * it.zoom, dh = s.ih * k0 * it.zoom;
+  const rx = (dw - fw) / 2, ry = (dh - fh) / 2;
+  it.cx = rx > 0.01 ? clamp((geo.offx - cxL) / rx, -1, 1) : 0;
+  it.cy = ry > 0.01 ? clamp((geo.offy - cyL) / ry, -1, 1) : 0;
+}
+
 function startPinch() {
   const g = gesture, sel = state.selected;
   const [a, b] = [...pointers.values()];
@@ -965,7 +1046,17 @@ function updatePinch() {
   const g = gesture, it = g.it, s = g.start;
   const f = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(g.d0, 1);
   if (g.crop) {
-    it.zoom = clamp(s.zoom * f, 1, 8);
+    // Foto im Rahmen zoomen; der Bildpunkt zwischen den Fingern bleibt unter den Fingern
+    const geo0 = coverGeom(s);
+    it.zoom = clamp(s.zoom * f, 1, Math.max(8, s.zoom));
+    const geo1 = coverGeom(it);
+    const mid = toPage((a.x + b.x) / 2, (a.y + b.y) / 2);
+    const m0 = pageToLocal(s, g.m0.x, g.m0.y), m1 = pageToLocal(s, mid.x, mid.y);
+    const ratio = geo1.dw / geo0.dw;
+    const ox = m1.x - (m0.x - geo0.offx) * ratio, oy = m1.y - (m0.y - geo0.offy) * ratio;
+    const rx = (geo1.dw - geo1.fw) / 2, ry = (geo1.dh - geo1.fh) / 2;
+    it.cx = rx > 0.01 ? clamp(ox / rx, -1, 1) : 0;
+    it.cy = ry > 0.01 ? clamp(oy / ry, -1, 1) : 0;
   } else {
     const m = toPage((a.x + b.x) / 2, (a.y + b.y) / 2);
     applyScale(it, s, f);
@@ -1021,7 +1112,7 @@ function endPointer(e) {
     if (gesture) {
       if (gesture.kind === 'tapEmpty') setSelected(null);
       else if (gesture.kind === 'move' && !gesture.moved) handleTap(gesture.it);
-      else if (['scale', 'resize', 'rotate'].includes(gesture.kind) && !gesture.moved) {
+      else if (['scale', 'resize', 'rotate'].includes(gesture.kind) && !gesture.moved && !gesture.crop) {
         // Griff nur angetippt, nicht gezogen: das Foto darunter auswählen (Griffe ragen über Nachbarn)
         const s0 = gesture.s0, under = hitItem(toPage(s0.x, s0.y));
         if (under && under !== gesture.it) setSelected(under);
@@ -1043,8 +1134,15 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', endPointer);
 
+const EDGE_CURSOR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize',
+  nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
 function hoverCursor(p) {
   const sel = state.selected;
+  if (sel && state.cropMode && sel.type === 'image') {
+    const h = hitCropEdge(sel, p, 14);
+    canvas.style.cursor = h ? EDGE_CURSOR[h] : 'move';
+    return;
+  }
   if (sel) {
     const h = hitHandle(sel, p, 10);
     if (h) {
@@ -1347,10 +1445,11 @@ function updateUI() {
       $('btnBold').classList.toggle('on', it.bold);
     } else {
       $('btnCrop').classList.toggle('on', state.cropMode);
+      $('btnCrop').innerHTML = state.cropMode ? '<span class="ico">✓</span> Fertig' : '<span class="ico">✂</span> Ausschnitt';
       $('selBorder').value = it.border > 0 ? (it.borderColor || '#ffffff') : 'none';
     }
     $('ctxHint').textContent = state.cropMode
-      ? 'Foto im Rahmen verschieben, mit zwei Fingern oder Mausrad zoomen'
+      ? 'Kanten und Ecken ziehen zum Zuschneiden · Foto verschieben · zwei Finger oder Mausrad zoomen'
       : it.type === 'text' ? 'Doppelt tippen zum Bearbeiten' : 'Ziehen, Ecken zum Vergrößern, Kreis zum Drehen';
   }
   if (wasHidden !== $('ctxBar').hidden) resize();
@@ -1550,7 +1649,7 @@ updateZoomUI();
 resize();
 
 // Zugriff für Tests und Fehlersuche
-window.CollageApp = { state, view, zoomBy, resetZoom, addFiles, applyTemplate, renderExport, makePdf, pageSize, setFormat, undo, addText, exportAs };
+window.CollageApp = { state, view, setSelected, toggleCrop, zoomBy, resetZoom, addFiles, applyTemplate, renderExport, makePdf, pageSize, setFormat, undo, addText, exportAs };
 })();
 </script>
 </body>

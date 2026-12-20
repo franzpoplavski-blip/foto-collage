@@ -1,6 +1,6 @@
 // Service Worker: hält die App für die Offline-Nutzung vor.
 // Bei jeder Änderung an den Dateien die Versionsnummer erhöhen.
-const CACHE = 'foto-collage-v3';
+const CACHE = 'foto-collage-v4';
 const ASSETS = [
   './',
   './index.html',

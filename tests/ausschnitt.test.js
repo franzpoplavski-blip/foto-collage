@@ -1,3 +1,5 @@
+// Tests prüfen deutsche Texte: Sprache fest auf Deutsch stellen
+window.CollageApp.setLanguage('de');
 (async () => {
   const out = [];
   const log = (ok, msg) => out.push((ok ? 'PASS ' : 'FAIL ') + msg);

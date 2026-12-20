@@ -22,6 +22,17 @@ Einfacher Collagen-Generator, der komplett im Browser läuft. Die Fotos verlasse
 
 Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schritten), Strg+Z macht rückgängig, Esc hebt die Auswahl auf, + / − zoomen, 0 zeigt die ganze Seite.
 
+## Sprachen
+
+Die App gibt es in 20 Sprachen:
+- Englisch, Mandarin (vereinfacht), Hindi, Spanisch, Arabisch, Französisch, Bengalisch
+- Portugiesisch, Indonesisch, Urdu, Russisch, Deutsch, Japanisch, Nigerianisches Pidgin
+- Marathi, Telugu, Türkisch, Tamil, Kantonesisch (traditionell), Vietnamesisch
+
+Die Sprache richtet sich automatisch nach der Gerätesprache. Oben über 🌐 lässt sie sich umstellen; die Wahl wird gemerkt. Arabisch und Urdu werden von rechts nach links dargestellt.
+
+Außer Deutsch und Englisch wurden die Übersetzungen nicht von Muttersprachlern geprüft. Hinweise auf Fehler sind willkommen.
+
 ## Auf Geräte bringen
 
 - **Windows, Linux, Android:** `index.html` per Doppelklick bzw. in der Dateien-App öffnen. Es wird nur diese eine Datei gebraucht.

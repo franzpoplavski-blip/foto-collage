@@ -1,6 +1,13 @@
 # CLAUDE.md – Foto-Collage
 
-A simple photo-collage generator that runs entirely in the browser. It is for family and friends, so the UI is German and must work without explanation. The user's language is German: reply in German.
+## Links
+- **Repository:** https://github.com/franzpoplavski-blip/foto-collage
+- **App (GitHub Pages):** https://franzpoplavski-blip.github.io/foto-collage/
+- **Change history:** https://github.com/franzpoplavski-blip/foto-collage/commits/main
+- **Pages settings:** https://github.com/franzpoplavski-blip/foto-collage/settings/pages
+- **Local:** `C:\AI\Projects\FotoCollagePrinter`
+
+A simple photo-collage generator that runs entirely in the browser. It is for family and friends, so it must work without explanation. The UI is available in 20 languages (see "Languages"); the default follows the device language. The user's language is German: reply in German.
 
 ## Fixed constraints (from the user interview, 2026-12-20)
 - Runs locally in the browser on Windows, Linux, Android and iOS. Photos never leave the device: no upload, no backend, no tracking.
@@ -20,6 +27,16 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 - `README.md`: user guide in German.
 
 ## Architecture of `index.html` (JS)
+- **Languages (i18n):**
+  - Dictionary `I18N` at the start of the script: 20 languages, in the order of the user's list, each with the same ~85 keys. `LANGS` holds the selection with native names, `RTL_LANGS` = ar, ur.
+  - Translate only with `t(key, {param})`. Placeholders are `{size}`, `{msg}` and `{n}`. Missing keys fall back to `en`, then `de`.
+  - **No UI text may be hard-coded.** In the HTML use `data-i18n` (textContent), `data-i18n-title`, `-placeholder`, `-aria` and `-alt`. In JS use `t()`. Don't name local variables `t`: they shadow the function and give a TDZ error.
+  - `applyLanguage()` sets the texts, `lang`/`dir` on `<html>`, font names (`font_<key>`) and the drop text (`data-drop` → CSS `attr()`), then calls `updateUI()`.
+  - `detectLanguage()`: a stored choice (`localStorage['fotoCollage.lang']`) wins, then `navigator.languages`. zh-HK/MO → `yue`, other zh → `zh`, unknown → `en`.
+  - Numbers via `fmtNum()` with `Intl` (`INTL_LOCALE`: zh-CN, zh-HK, en-NG).
+  - RTL: the whole UI is mirrored; only `#zoomCtl` stays `direction: ltr`. The canvas is unaffected.
+  - Except for de/en, the translations were written by Claude without native-speaker review (pcm, mr, te, ta, bn, ur especially). Corrections are welcome.
+  - **When adding a new UI text:** add the key to **all 20** languages. The `sprachen` test checks that every language has every key and the same placeholders.
 - **Units:** the whole model is in **mm** on the page; the origin is top-left. `pageSize()` returns `{W,H}`.
 - **`state`:** `format, landscape, bg, gap, template, items[], selected, layoutDirty, cropMode`. The order of `items` is the z-order (last = on top).
 - **Image item:** `{type:'image', id, order, src (objectURL of the original), iw, ih, preview (canvas ≤1400px), x,y (centre), w,h (frame), rot (rad), cx,cy (crop offset −1..1), zoom (≥1), border (mm), borderColor, borderUser}`. The border lies **inside** the frame w×h: the photo fills the inner area `fw×fh` from `coverGeom`, so neighbours can't cover the border. `borderUser` = chosen by the user and kept by `applyTemplate`; otherwise the template decides (only `verstreut` gives a white border).
@@ -49,7 +66,7 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 
 ## Testing (headless Edge, works without Node/Python)
 **Run after every change:** `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1` (optionally `-Only <name>` and `-Screenshots`). Exit code 1 on failures. Screenshots and generated pages go to `%TEMP%\foto-collage-tests\`.
-- Suites in `tests/*.test.js`: `basis` (17), `zoom` (15), `rand` (9), `ausschnitt` (12), `leiste` (4: the canvas doesn't jump when the selection changes). Add new features as a new `*.test.js` file.
+- Suites in `tests/*.test.js` (87 checks): `basis` (17), `zoom` (15), `rand` (9), `ausschnitt` (12), `leiste` (4: the canvas doesn't jump when the selection changes), `sprachen` (30: completeness, switching, RTL, detection). The other suites pin the language to German with `setLanguage('de')`. Add new features as a new `*.test.js` file.
 - How the suites work:
   - Each file is plain JS (no `<script>` tag); the runner inserts it into a copy of `index.html` before `</body>`.
   - The test generates test photos as canvas blobs, uses `window.CollageApp`, and finally writes `PASS …` / `FAIL …` / `ERROR …` lines into `<pre id="testout">`.

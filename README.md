@@ -1,6 +1,10 @@
 # Foto-Collage
 
+🌐 **Deutsch** · [English](README.en.md)
+
 Einfacher Collagen-Generator, der komplett im Browser läuft. Die Fotos verlassen nie das Gerät.
+
+**App öffnen:** https://franzpoplavski-blip.github.io/foto-collage/
 
 ## Benutzen
 

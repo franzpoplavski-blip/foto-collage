@@ -24,7 +24,7 @@ A simple photo-collage generator that runs entirely in the browser. It is for fa
 - `index.html`: the whole app (CSS, HTML, one JS IIFE)
 - `sw.js`: service worker, cache-first with background refresh. **Bump `CACHE` (`foto-collage-vN`) on every release**, or installed apps keep old files.
 - `manifest.webmanifest`, `icons/`: PWA. The PNG icons were generated with PowerShell/System.Drawing to match `icons/icon.svg`.
-- `README.md`: user guide in German.
+- `README.md`: user guide in German; `README.en.md`: the same in English. Both link to each other at the top. Keep them in step when one changes.
 
 ## Architecture of `index.html` (JS)
 - **Languages (i18n):**

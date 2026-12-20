@@ -48,7 +48,8 @@
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     justify-content: center;
   }
-  #ctxBar { background: #f6f8fa; }
+  #ctxBar { background: #f6f8fa; min-height: 57px; }
+  #ctxIdle { line-height: 40px; white-space: nowrap; }
   .group { display: flex; gap: 6px; align-items: center; flex: none; }
   .sep { width: 1px; align-self: stretch; background: var(--border); flex: none; }
   .spacer { flex: 1; }
@@ -74,7 +75,7 @@
   }
   input[type=range] { width: 110px; accent-color: var(--accent); }
   textarea {
-    font: inherit; min-height: 40px; height: 40px; width: 220px; resize: vertical;
+    font: inherit; min-height: 40px; height: 40px; width: 220px; resize: none;
     padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px;
     -webkit-user-select: text; user-select: text;
   }
@@ -96,6 +97,14 @@
     font-size: 22px; color: var(--accent); background: rgba(219,232,246,.75);
     pointer-events: none;
   }
+  #zoomCtl {
+    position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 12px;
+    display: flex; gap: 4px; padding: 4px; border-radius: 12px;
+    background: rgba(255,255,255,.92); box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  #zoomCtl button { min-width: 44px; min-height: 40px; justify-content: center; padding: 0 8px; border-color: transparent; }
+  #zoomCtl #btnZoomIn, #zoomCtl #btnZoomOut { font-size: 22px; }
+  #zoomCtl #btnZoomFit { min-width: 66px; font-size: 14px; font-variant-numeric: tabular-nums; }
   #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; padding: 20px; }
   #empty .card {
     pointer-events: auto; background: rgba(255,255,255,.94); border-radius: 16px;
@@ -187,6 +196,7 @@
   </header>
 
   <div class="bar" id="ctxBar" hidden>
+    <span class="lbl" id="ctxIdle">Foto oder Text antippen zum Bearbeiten · Zwei Finger auf dem Hintergrund zoomen die Ansicht</span>
     <div class="group" id="ctxText">
       <textarea id="inpText" rows="1" placeholder="Dein Text" title="Text"></textarea>
       <select id="selFont" title="Schrift"></select>
@@ -199,7 +209,7 @@
       <button id="btnBorder" title="Weißer Rand mit Schatten"><span class="ico">▢</span> Rand</button>
       <div class="sep"></div>
     </div>
-    <div class="group">
+    <div class="group" id="ctxCommon">
       <button id="btnFront" title="Nach vorne"><span class="ico">⬆</span> <span class="hide-narrow">Nach vorne</span></button>
       <button id="btnBack" title="Nach hinten"><span class="ico">⬇</span> <span class="hide-narrow">Nach hinten</span></button>
       <button id="btnRot" title="Um 90° drehen"><span class="ico">⟳</span> 90°</button>
@@ -211,6 +221,11 @@
 
   <div id="stageWrap">
     <canvas id="stage"></canvas>
+    <div id="zoomCtl" hidden>
+      <button id="btnZoomOut" title="Verkleinern (−)" aria-label="Verkleinern">−</button>
+      <button id="btnZoomFit" title="Ganze Seite anzeigen (0)">100 %</button>
+      <button id="btnZoomIn" title="Vergrößern (+)" aria-label="Vergrößern">+</button>
+    </div>
     <div id="empty">
       <div class="card">
         <div class="big">🖼️</div>
@@ -293,7 +308,9 @@ function pageSize() {
 const canvas = $('stage');
 const ctx = canvas.getContext('2d');
 const wrap = $('stageWrap');
-const view = { s: 1, ox: 0, oy: 0, dpr: 1 };
+// s = Bildschirm-px pro mm, fit = s bei „ganze Seite“, zoom = Faktor darauf, pan = Verschiebung in px
+const view = { s: 1, fit: 1, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1 };
+const MAX_ZOOM = 5;
 const measureCtx = document.createElement('canvas').getContext('2d');
 let guides = [];
 
@@ -301,9 +318,44 @@ function layoutView() {
   const { W, H } = pageSize();
   const cw = canvas.width / view.dpr, ch = canvas.height / view.dpr;
   const pad = Math.min(cw, ch) < 500 ? 14 : 28;
-  view.s = Math.max(0.01, Math.min((cw - 2 * pad) / W, (ch - 2 * pad) / H));
-  view.ox = (cw - W * view.s) / 2;
-  view.oy = (ch - H * view.s) / 2;
+  view.fit = Math.max(0.01, Math.min((cw - 2 * pad) / W, (ch - 2 * pad) / H));
+  view.s = view.fit * view.zoom;
+  if (view.zoom <= 1) { view.panX = 0; view.panY = 0; }
+  const pw = W * view.s, ph = H * view.s;
+  const bx = (cw - pw) / 2, by = (ch - ph) / 2;
+  // Die Seite darf nie ganz aus dem Bild geschoben werden
+  view.ox = clamp(bx + view.panX, Math.min(bx, cw / 2 - pw), Math.max(bx, cw / 2));
+  view.oy = clamp(by + view.panY, Math.min(by, ch / 2 - ph), Math.max(by, ch / 2));
+  view.panX = view.ox - bx;
+  view.panY = view.oy - by;
+}
+
+// Zoomt so, dass der Seitenpunkt pg (mm) am Bildschirmpunkt sp (px) liegt
+function zoomAt(pg, sp, z) {
+  layoutView();
+  view.zoom = clamp(z, 1, MAX_ZOOM);
+  const { W, H } = pageSize();
+  const cw = canvas.width / view.dpr, ch = canvas.height / view.dpr;
+  const s = view.fit * view.zoom;
+  view.panX = (sp.x - pg.x * s) - (cw - W * s) / 2;
+  view.panY = (sp.y - pg.y * s) - (ch - H * s) / 2;
+  updateZoomUI();
+  requestDraw();
+}
+function zoomBy(f, sp) {
+  layoutView();
+  const c = sp || { x: canvas.width / view.dpr / 2, y: canvas.height / view.dpr / 2 };
+  zoomAt(toPage(c.x, c.y), c, view.zoom * f);
+}
+function resetZoom() {
+  view.zoom = 1; view.panX = 0; view.panY = 0;
+  updateZoomUI();
+  requestDraw();
+}
+function updateZoomUI() {
+  $('btnZoomFit').textContent = Math.round(view.zoom * 100) + ' %';
+  $('btnZoomOut').disabled = view.zoom <= 1.001;
+  $('btnZoomIn').disabled = view.zoom >= MAX_ZOOM - 0.001;
 }
 
 function resize() {
@@ -443,6 +495,7 @@ function draw() {
   drawGuides();
   drawSelection();
   $('empty').hidden = state.items.length > 0;
+  $('zoomCtl').hidden = state.items.length === 0;
 }
 
 function drawCropGhost() {
@@ -799,10 +852,25 @@ function startSingle(p) {
   if (hit) {
     if (hit !== sel) setSelected(hit);
     beginChange();
-    gesture = { kind: 'move', it: hit, start: { ...hit }, p0: pg, s0: p, moved: false };
+    gesture = { kind: 'move', it: hit, start: { ...hit }, p0: pg, s0: p, moved: false,
+                wasSelected: hit === sel, prevSel: sel };
     return;
   }
-  gesture = { kind: 'tapEmpty', s0: p };
+  gesture = { kind: 'tapEmpty', s0: p, pan0: { x: view.panX, y: view.panY } };
+}
+
+// Ein Finger (oder Maus) auf freier Fläche: Ansicht verschieben, wenn hineingezoomt
+function updatePan(p) {
+  const g = gesture;
+  if (g.kind === 'tapEmpty') {
+    if (Math.hypot(p.x - g.s0.x, p.y - g.s0.y) < 4) return;
+    g.kind = 'pan';
+  }
+  if (view.zoom <= 1) return;
+  view.panX = g.pan0.x + p.x - g.s0.x;
+  view.panY = g.pan0.y + p.y - g.s0.y;
+  canvas.style.cursor = 'grabbing';
+  requestDraw();
 }
 
 function updateSingle(p) {
@@ -856,10 +924,24 @@ function updateSingle(p) {
   requestDraw();
 }
 
+// Zwei Finger: auf dem ausgewählten Foto wird das Foto verändert,
+// sonst (Hintergrund oder nicht ausgewähltes Foto) die Ansicht gezoomt.
 function startPinch() {
-  const sel = state.selected;
-  if (!sel) { gesture = null; return; }
+  const g = gesture, sel = state.selected;
   const [a, b] = [...pointers.values()];
+  const onSelected = sel && g && (g.kind === 'move' ? g.wasSelected
+    : ['scale', 'resize', 'rotate', 'crop'].includes(g.kind));
+  if (!onSelected) {
+    if (g && g.kind === 'move') {          // ersten Finger nicht als Verschieben werten
+      Object.assign(g.it, g.start);
+      if (openChange) state.layoutDirty = openChange.layoutDirty;
+      guides = [];
+      setSelected(g.prevSel);
+    }
+    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    gesture = { kind: 'viewPinch', d0: Math.hypot(b.x - a.x, b.y - a.y), z0: view.zoom, pg0: toPage(m.x, m.y) };
+    return;
+  }
   beginChange();
   gesture = {
     kind: 'pinch', it: sel, start: { ...sel },
@@ -887,6 +969,13 @@ function updatePinch() {
   requestDraw();
 }
 
+function updateViewPinch() {
+  const [a, b] = [...pointers.values()];
+  const g = gesture;
+  const f = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(g.d0, 1);
+  zoomAt(g.pg0, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, g.z0 * f);
+}
+
 function handleTap(it) {
   const now = Date.now();
   if (lastTap.id === it.id && now - lastTap.t < 400) {
@@ -909,8 +998,12 @@ canvas.addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse') hoverCursor(pointerPos(e)); return; }
   pointers.set(e.pointerId, pointerPos(e));
   if (!gesture) return;
-  if (gesture.kind === 'pinch' && pointers.size >= 2) updatePinch();
-  else if (gesture.kind !== 'pinch' && gesture.kind !== 'tapEmpty' && pointers.size === 1) updateSingle(pointers.get(e.pointerId));
+  const k = gesture.kind;
+  if (pointers.size >= 2) {
+    if (k === 'pinch') updatePinch();
+    else if (k === 'viewPinch') updateViewPinch();
+  } else if (k === 'tapEmpty' || k === 'pan') updatePan(pointers.get(e.pointerId));
+  else if (k !== 'pinch' && k !== 'viewPinch') updateSingle(pointers.get(e.pointerId));
 });
 
 function endPointer(e) {
@@ -928,6 +1021,9 @@ function endPointer(e) {
   } else if (pointers.size === 1 && gesture && gesture.kind === 'pinch') {
     const p = [...pointers.values()][0];
     gesture = { kind: 'move', it: gesture.it, start: { ...gesture.it }, p0: toPage(p.x, p.y), s0: p, moved: true };
+  } else if (pointers.size === 1 && gesture && gesture.kind === 'viewPinch') {
+    const p = [...pointers.values()][0];
+    gesture = { kind: 'pan', s0: p, pan0: { x: view.panX, y: view.panY } };
   }
 }
 canvas.addEventListener('pointerup', endPointer);
@@ -949,9 +1045,17 @@ function hoverCursor(p) {
 
 let wheelTimer = 0;
 canvas.addEventListener('wheel', e => {
-  const it = state.selected;
-  if (!it) return;
   e.preventDefault();
+  // Strg/Cmd + Mausrad und Touchpad-Zoom: Ansicht zoomen
+  if (e.ctrlKey || e.metaKey) {
+    zoomBy(Math.exp(-clamp(e.deltaY, -60, 60) * 0.01), pointerPos(e));
+    return;
+  }
+  const it = state.selected;
+  if (!it) {
+    if (view.zoom > 1) { view.panX -= e.deltaX; view.panY -= e.deltaY; requestDraw(); }
+    return;
+  }
   beginChange();
   const f = Math.exp(-e.deltaY * 0.0015);
   if (state.cropMode && it.type === 'image') it.zoom = clamp(it.zoom * f, 1, 8);
@@ -1212,11 +1316,16 @@ function updateUI() {
   $('btnUndo').disabled = undoStack.length === 0;
   $('btnRearrange').disabled = !state.items.some(i => i.type === 'image');
 
+  // Die Leiste bleibt sichtbar, sobald es Inhalte gibt: so springt die Arbeitsfläche
+  // beim Antippen eines Fotos nicht (wichtig für Zwei-Finger-Gesten).
   const wasHidden = $('ctxBar').hidden;
-  $('ctxBar').hidden = !it;
+  $('ctxBar').hidden = state.items.length === 0;
+  $('ctxIdle').hidden = !!it;
+  $('ctxCommon').hidden = !it;
+  $('ctxText').hidden = !it || it.type !== 'text';
+  $('ctxImage').hidden = !it || it.type !== 'image';
+  $('ctxHint').hidden = !it;
   if (it) {
-    $('ctxText').hidden = it.type !== 'text';
-    $('ctxImage').hidden = it.type !== 'image';
     if (it.type === 'text') {
       if (document.activeElement !== $('inpText')) $('inpText').value = it.text;
       $('selFont').value = it.font;
@@ -1268,6 +1377,7 @@ function deleteSelected() {
 }
 
 function setFormat(format, landscape) {
+  resetZoom();
   commit(() => {
     const old = pageSize();
     state.format = format;
@@ -1371,6 +1481,11 @@ window.addEventListener('keydown', e => {
     else setSelected(null);
     return;
   }
+  if (!typing && !e.altKey) {
+    const zk = { '+': 1.25, '=': 1.25, '-': 0.8 }[e.key];
+    if (zk) { e.preventDefault(); zoomBy(zk); return; }
+    if (e.key === '0') { e.preventDefault(); resetZoom(); return; }
+  }
   if (typing || !state.selected) return;
   const it = state.selected;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
@@ -1393,6 +1508,12 @@ window.addEventListener('drop', e => {
   addFiles(e.dataTransfer.files);
 });
 
+$('btnZoomIn').addEventListener('click', () => zoomBy(1.5));
+$('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.5));
+$('btnZoomFit').addEventListener('click', resetZoom);
+// Safari (iPad) soll nicht die ganze Seite zoomen, wir zoomen selbst
+for (const ev of ['gesturestart', 'gesturechange']) wrap.addEventListener(ev, e => e.preventDefault());
+
 new ResizeObserver(resize).observe(wrap);
 window.addEventListener('afterprint', () => { /* Druckbild bleibt bis zum Schließen des Dialogs */ });
 
@@ -1408,10 +1529,11 @@ if (/^https?:$/.test(location.protocol)) {
 }
 
 updateUI();
+updateZoomUI();
 resize();
 
 // Zugriff für Tests und Fehlersuche
-window.CollageApp = { state, addFiles, applyTemplate, renderExport, makePdf, pageSize, setFormat, undo, addText, exportAs };
+window.CollageApp = { state, view, zoomBy, resetZoom, addFiles, applyTemplate, renderExport, makePdf, pageSize, setFormat, undo, addText, exportAs };
 })();
 </script>
 </body>

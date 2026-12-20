@@ -10,9 +10,13 @@ Einfacher Collagen-Generator, der komplett im Browser läuft. Die Fotos verlasse
    - Die Punkte an den Seiten ändern den Bildrahmen.
    - **Ausschnitt** (oder Foto doppelt antippen): Das Foto im Rahmen verschieben und zoomen.
    - **Text** fügt einen Titel hinzu; doppelt antippen zum Bearbeiten.
-3. **Als Bild (PNG)**, **Als PDF** oder **Drucken**. Der Export erfolgt mit 300 dpi im gewählten Papierformat.
+3. **Ansicht zoomen**, um bei vielen Fotos genauer zu arbeiten:
+   - Mit den Knöpfen **− / + unten rechts**. Ein Tipp auf die Prozentzahl zeigt wieder die ganze Seite.
+   - **iPad/Handy:** Zwei Finger auf dem Hintergrund oder auf einem *nicht ausgewählten* Foto zoomen die Ansicht. Ein Finger auf freier Fläche verschiebt sie. Zwei Finger auf dem *ausgewählten* Foto verändern dagegen das Foto.
+   - **PC:** Strg + Mausrad (oder Touchpad-Geste) zoomt; das Mausrad allein oder Ziehen auf freier Fläche verschiebt die Ansicht.
+4. **Als Bild (PNG)**, **Als PDF** oder **Drucken**. Der Export erfolgt mit 300 dpi im gewählten Papierformat.
 
-Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schritten), Strg+Z macht rückgängig, Esc hebt die Auswahl auf.
+Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schritten), Strg+Z macht rückgängig, Esc hebt die Auswahl auf, + / − zoomen, 0 zeigt die ganze Seite.
 
 ## Auf Geräte bringen
 

@@ -1,0 +1,17 @@
+{
+  "name": "Foto-Collage",
+  "short_name": "Collage",
+  "description": "Fotos zu einer Collage anordnen, als Bild oder PDF speichern und drucken.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6e9ed",
+  "theme_color": "#2f6fb0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

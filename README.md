@@ -48,7 +48,7 @@ Außer Deutsch und Englisch wurden die Übersetzungen nicht von Muttersprachlern
 - `index.html`: die komplette App (HTML, CSS und JavaScript in einer Datei)
 - `manifest.webmanifest`, `sw.js`, `icons/`: nur für die installierbare Version (PWA)
 - `tests/`: automatische Tests (siehe unten)
-- `CLAUDE.md`: technische Notizen für die Weiterentwicklung mit Claude
+- `AGENTS.md`: technische Notizen für die Weiterentwicklung mit KI-Agenten (`CLAUDE.md` verweist darauf)
 
 Quellcode: https://github.com/franzpoplavski-blip/foto-collage
 

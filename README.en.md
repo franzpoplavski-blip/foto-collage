@@ -48,7 +48,7 @@ Apart from German and English, the translations have not been checked by native 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file)
 - `manifest.webmanifest`, `sw.js`, `icons/`: only for the installable version (PWA)
 - `tests/`: automated tests (see below)
-- `CLAUDE.md`: technical notes for further development with Claude
+- `AGENTS.md`: technical notes for further development with AI agents (`CLAUDE.md` points to it)
 
 Source code: https://github.com/franzpoplavski-blip/foto-collage
 

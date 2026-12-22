@@ -103,8 +103,7 @@ generated pages go to `%TEMP%\foto-collage-tests\`.
 ## Deployment
 - Repo: `franzpoplavski-blip/foto-collage` (**public**). Pages serves from `main` at `/`: https://franzpoplavski-blip.github.io/foto-collage/
 - General Git rules (address, committing, pushing): "GitHub" in `../AGENTS.md`.
-- Bump `CACHE` in `sw.js` before each release.
-- After pushing, check that `gh api repos/franzpoplavski-blip/foto-collage/pages --jq .status` reports `built` and that the URL returns 200.
+- To release, use the skill `foto-collage-release`. If your tool does not load it on its own, read `.claude/skills/foto-collage-release/SKILL.md` and follow it.
 
 ## Open points / ideas
 - On the phone, the top bar has to be swiped sideways; that may not be obvious.

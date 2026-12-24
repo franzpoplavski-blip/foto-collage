@@ -35,6 +35,11 @@ if (-not $browser) { throw 'Weder Edge noch Chrome gefunden.' }
 $indexHtml = [IO.File]::ReadAllText((Join-Path $root 'index.html'), $utf8)
 $cut = $indexHtml.LastIndexOf('</body>')
 if ($cut -lt 0) { throw 'index.html enthält kein </body>.' }
+# The test pages are in the temp folder. <base> makes them load css, js and lang from the project.
+$base = '<base href="' + ([Uri]"$root\").AbsoluteUri + '">'
+$head = $indexHtml.IndexOf('<head>') + 6
+$indexHtml = $indexHtml.Insert($head, $base)
+$cut += $base.Length
 
 function Send-Cdp($ws, [int]$id, [string]$method, $params) {
   $json = @{ id = $id; method = $method; params = $params } | ConvertTo-Json -Compress -Depth 6

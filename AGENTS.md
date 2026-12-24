@@ -1,114 +1,59 @@
-# AGENTS.md – Foto-Collage
+# AGENTS.md: photo collage
 
-## Links
-- **Repository:** https://github.com/franzpoplavski-blip/foto-collage
-- **App (GitHub Pages):** https://franzpoplavski-blip.github.io/foto-collage/
-- **Change history:** https://github.com/franzpoplavski-blip/foto-collage/commits/main
-- **Pages settings:** https://github.com/franzpoplavski-blip/foto-collage/settings/pages
+A simple photo collage generator that runs entirely in the browser. It is for family and friends, so it must work without explanation.
 
-A simple photo-collage generator that runs entirely in the browser. It is for family and friends, so it must work without explanation. The UI is available in 20 languages (see
-"Languages"); the default follows the device language. The user's language is German: reply in German.
+- Repository: https://github.com/franzpoplavski-blip/foto-collage (**public**)
+- App: https://franzpoplavski-blip.github.io/foto-collage/ (GitHub Pages, serves `main` at `/`). The user only sends this link to others.
+- Open points: `docs/plan.md`
 
-## Fixed constraints (from the user interview, 2026-12-20)
-- Runs locally in the browser on Windows, Linux, Android and iOS. Photos never leave the device: no upload, no backend, no tracking.
-- It ships two ways from the same file:
-  - `index.html` alone works by double-click (file://);
-  - a PWA on GitHub Pages for iOS, because iOS won't run local HTML.
-- **No dependencies, no build step, no CDN.** Everything is inline in `index.html`. The user has installed Node and Python (2026-12-20); they may only be on PATH in a new shell.
-  They are optional, for tests or tools, never as an app dependency.
-- Core feature: arrange photos freely (move, scale, rotate, crop within the frame). Extras: starter templates and text. **No saving**: a collage is made once.
-- Output: PNG and PDF at 300 dpi; printing via the browser print dialog (AirPrint on iPad/iPhone).
-- Formats: 10×15, 13×18, A4, square 15×15 (portrait or landscape). Typically 6–15 photos.
+## Fixed constraints (from the user)
+
+- Photos never leave the device: no upload, no backend, no tracking. **No saving**: a collage is made once.
+- **No dependencies, no build step, no CDN.** Node and Python are fine for tests or tools, never for the app.
+- Runs on Windows, Linux, Android and iOS. On GitHub Pages it is an installable app (PWA) that also works offline.
+  It must also start with a double-click on `index.html` (`file://`) in the project folder, so no ES modules, no `fetch` of own files.
+- Core feature: arrange photos freely (move, scale, rotate, crop within the frame). Extras: starter templates and text. Typically 6–15 photos.
+- Formats: 10×15, 13×18, A4, square 15×15 (portrait or landscape). Output: PNG and PDF at 300 dpi, printing via the browser print dialog (AirPrint on iPad/iPhone).
 - Mouse and touch are equally important. Bars scroll sideways at ≤760 px instead of wrapping.
 
 ## Files
-- `index.html`: the whole app (CSS, HTML, one JS IIFE)
-- `sw.js`: service worker, cache-first with background refresh. **Bump `CACHE` (`foto-collage-vN`) on every release**, or installed apps keep old files.
-- `manifest.webmanifest`, `icons/`: PWA. The PNG icons were generated with PowerShell/System.Drawing to match `icons/icon.svg`.
-- `README.md`: user guide in German; `README.en.md`: the same in English. Both link to each other at the top. Keep them in step when one changes.
 
-## Architecture of `index.html` (JS)
-- **Languages (i18n):**
-  - Dictionary `I18N` at the start of the script: 20 languages, in the order of the user's list, each with the same 82 keys. `LANGS` holds the selection with native names,
-    `RTL_LANGS` = ar, ur.
-  - Translate only with `t(key, {param})`. Placeholders are `{size}`, `{msg}` and `{n}`. Missing keys fall back to `en`, then `de`.
-  - **No UI text may be hard-coded.** In the HTML use `data-i18n` (textContent), `data-i18n-title`, `-placeholder`, `-aria` and `-alt`. In JS use `t()`. Don't name local variables
-    `t`: they shadow the function and give a TDZ error.
-  - `applyLanguage()` sets the texts, `lang`/`dir` on `<html>`, font names (`font_<key>`) and the drop text (`data-drop` → CSS `attr()`), then calls `updateUI()`.
-  - `detectLanguage()`: a stored choice (`localStorage['fotoCollage.lang']`) wins, then `navigator.languages`. zh-HK/MO → `yue`, other zh → `zh`, unknown → `en`.
-  - Numbers via `fmtNum()` with `Intl` (`INTL_LOCALE`: zh-CN, zh-HK, en-NG).
-  - RTL: the whole UI is mirrored; only `#zoomCtl` stays `direction: ltr`. The canvas is unaffected.
-  - Except for de/en, the translations were written by Claude without native-speaker review (pcm, mr, te, ta, bn, ur especially). Corrections are welcome.
-  - **When adding a new UI text:** add the key to **all 20** languages. The `sprachen` test checks that every language has every key and the same placeholders.
-- **Units:** the whole model is in **mm** on the page; the origin is top-left. `pageSize()` returns `{W,H}`.
-- **`state`:** `format, landscape, bg, gap, template, items[], selected, layoutDirty, cropMode`. The order of `items` is the z-order (last = on top).
-- **Image item:** `{type:'image', id, order, src (objectURL of the original), iw, ih, preview (canvas ≤1400px), x,y (centre), w,h (frame),`
-  `rot (rad), cx,cy (crop offset −1..1), zoom (≥1), border (mm), borderColor, borderUser}`.
-  The border lies **inside** the frame w×h: the photo fills the inner area `fw×fh` from `coverGeom`, so neighbours can't cover the border. `borderUser` = chosen by the user and
-  kept by `applyTemplate`; otherwise the template decides (only `verstreut` gives a white border).
-- **Text item:** `{type:'text', text, font (key of FONTS), bold, color, size (mm = line height/1.2), x,y,w,h,rot}`. `w`/`h` come from `syncText()`. Call it after every text, font
-  or size change.
-- **Drawing:** `draw()` renders the preview. Items that stick out past the page edge are drawn faded at 30 %. Then come the crop ghost, snap guides and selection handles in screen
-  px. `drawImageItem(c, it, src, k)`: `k` = canvas px per mm, needed for `shadowBlur`, which ignores the transform.
-- **Export:** `renderExport()` renders at 300 dpi, capped at 16 MP (iOS canvas limit). Original images are loaded **one after another** and released again, for iPad memory.
-  `makePdf()` writes a minimal PDF by hand (one page, JPEG as DCTDecode).
-- **Export dialog:** after rendering it opens with Save, Share and Print now (keys `save`, `share`, `print_now`). On iOS, share and print need a fresh user gesture, so **never call
-  them directly after async work**.
-- **Templates:** `TEMPLATES.{raster,gross,mosaik,verstreut}(imgs, rect, gap, avgAspect)` return cells in mm. `applyTemplate()` lays out all images in `order` order and resets crop,
-  zoom and rotation.
-- **`layoutDirty`:** set once the user changes an image by hand. While it is false, adding or deleting photos and changing format or gap re-apply the template; after that the
-  manual layout is kept, and format changes scale proportionally.
-- **Interaction:** Tapping a handle without dragging selects the item underneath (handles stick out over neighbours). Pointer Events in
-  `startSingle/updateSingle/startPinch/updatePinch/endPointer`. Gesture kinds:
-  `move, scale (corners, uniform), resize (edges, opposite edge fixed), rotate, crop, pinch, tapEmpty, pan, viewPinch`. Snapping is in `applySnap()`; angles snap to 90° within
-  3.5°.
-- **View zoom (editing only, not in the export):** `view.fit` (whole page) × `view.zoom` (1…`MAX_ZOOM`=5) = `view.s`; `view.panX/panY` in px. `layoutView()` clamps pan so the page
-  never leaves the view, and at zoom 1 pan is always 0. Use `zoomAt(pagePt, screenPt, z)`, `zoomBy(f, screenPt?)` and `resetZoom()`.
-  - Two fingers: on the **selected** item they change the item (`pinch`); otherwise they zoom the view (`viewPinch`). `startPinch()` then rolls back an accidental first-finger
-    `move`, including selection and `layoutDirty`.
-  - One finger or the mouse on empty space pans the view when zoomed in (`tapEmpty` → `pan`).
-  - Ctrl+wheel zooms; the wheel without a selection pans.
-  - Format changes reset the zoom. Safari `gesturestart` is suppressed on the stage.
-  - `#ctxBar` stays visible as soon as there are items (it shows a hint text when nothing is selected), with a **fixed height of 57 px and no wrapping** (it scrolls sideways and
-    the hint ellipsizes). Otherwise the canvas would change size on the first touch and break two-finger gestures. A test checks this at several widths.
-- **Edge handles and cropping (`resizeFrame`):** edges move the frame while the photo stays in place on the page (same size and position); `zoom`, `cx` and `cy` are recalculated.
-  Only when the frame grows past the photo is the photo enlarged as little as necessary.
-- **Crop mode** (`state.cropMode`; button `#btnCrop` with `#cropIco` ✂/✓ and `#cropLbl` = `t('crop')`/`t('crop_done')`; or double-tap; Esc leaves it):
-  - No normal handles and no rotate handle. Instead `hitCropEdge()` makes a band along every edge and corner grabbable (touch 30 px, mouse 14 px; inside at most 30 % of the frame),
-    and there corners crop as well, never scale.
-  - Edges stop at the image edge (`g.crop`).
-  - One finger on the photo, including the faded part outside the frame, moves it (`crop`).
-  - Pinch zooms around the midpoint of the fingers.
-  - Drawn by `drawCropFrame()`: corner brackets, edge bars and thirds lines.
-- **Undo:** `beginChange()` / `endChange()` (or `commit(fn)`) snapshot `items` shallowly. The image objects (`preview`, `src`) are shared, so objectURLs are never revoked.
-- **HEIC:** there is no decoder. Safari reads HEIC, and iOS converts on selection. Elsewhere a toast appears.
-- `window.CollageApp` exposes internals for tests; keep it.
+- `index.html`: the HTML, and the order in which the scripts load. `css/app.css`: all styles.
+- `lang/<code>.js`: the texts of one language each.
+- `js/`: the app, loaded in this order. Each file starts with a comment on how it works; read it before you change the file.
+  - `i18n.js` (language tables, `t()`), then the files in `lang/`
+  - `config.js` (settings, `state`, the data model of the items), `drawing.js` (view and drawing), `history.js` (undo), `templates.js` (layouts)
+  - `gestures.js` (selection, pointer, wheel), `photos.js` (loading), `export.js` (PNG, PDF, print), `ui.js` (bars, buttons, keyboard), `start.js` (applies the language, starts)
+- `sw.js`: service worker with the list of all offline files. `manifest.webmanifest`, `icons/`: for the installable app.
+- `README.md`: user guide in German; `README.en.md`: the same in English. Keep them in step.
 
-## Testing (headless Edge, works without Node/Python)
-**Run after every change:** `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1` (optionally `-Only <name>` and `-Screenshots`). Exit code 1 on failures. Screenshots and
-generated pages go to `%TEMP%\foto-collage-tests\`.
-- Suites in `tests/*.test.js` (87 checks): `basis` (17), `zoom` (15), `rand` (9), `ausschnitt` (12), `leiste` (4: the canvas doesn't jump when the selection changes), `sprachen`
-  (30: completeness, switching, RTL, detection). The other suites pin the language to German with `setLanguage('de')`. Add new features as a new `*.test.js` file.
-- How the suites work:
-  - Each file is plain JS (no `<script>` tag); the runner inserts it into a copy of `index.html` before `</body>`.
-  - The test generates test photos as canvas blobs, uses `window.CollageApp`, and finally writes `PASS …` / `FAIL …` / `ERROR …` lines into `<pre id="testout">`.
-  - The runner starts Edge (or Chrome) headless with its own profile and remote debugging, picks the target **by URL** (the first entries are often extension pages), and polls
-    `#testout` via `Runtime.evaluate`.
-- The runner script must be saved as **UTF-8 with BOM**, or Windows PowerShell 5.1 shows the umlauts wrong.
-- `--dump-dom` alone does **not** wait for async tests. For a phone view, use `Emulation.setDeviceMetricsOverride` (390×800, mobile); `#app.style.width` alone doesn't trigger the
-  media query.
-- Pointer interactions can be simulated with `new PointerEvent(...)`. `setPointerCapture` throws on synthetic events and is wrapped in try/catch for that reason.
-- Real touch gestures, AirPrint and iOS installation can only be tested by the user on the iPad or iPhone.
+## Rules
 
-## Deployment
-- Repo: `franzpoplavski-blip/foto-collage` (**public**). Pages serves from `main` at `/`: https://franzpoplavski-blip.github.io/foto-collage/
-- General Git rules (address, committing, pushing): "GitHub" in `../AGENTS.md`.
-- To release, use the skill `foto-collage-release`. If your tool does not load it on its own, read `.claude/skills/foto-collage-release/SKILL.md` and follow it.
+- **New file in `js/` or `lang/`:** add it to `index.html` and to `ASSETS` in `sw.js`. The test `offline` compares both lists.
+- All scripts share one global scope. A name on the top level may exist only once, also not as a property of `window`.
+  Code that runs while loading may only use files that are loaded before.
+- **No UI text may be hard-coded.** In the HTML use `data-i18n`, `data-i18n-title`, `-placeholder`, `-aria` and `-alt`, in JS `t(key, {param})`.
+  Add a new text to **all 20** languages. The test `sprachen` checks keys and placeholders.
+- Don't name a local variable `t` where you need the function: it shadows it and gives a TDZ error.
+- On iOS, **never call share or print directly after async work**; they need a fresh tap.
+- `#ctxBar` keeps its fixed height of 57 px and never wraps, or the canvas changes its size and breaks two-finger gestures. The test `leiste` checks it.
+- Export: load the original images one after another, and stay within `MAX_EXPORT_AREA`. Both are limits of iPads.
+- `window.CollageApp` exposes internals for the tests; keep it.
+- The version `CACHE` in `sw.js` goes up with every release, see "Release". Never refresh single files in the service worker, that mixes versions.
 
-## Open points / ideas
-- On the phone, the top bar has to be swiped sideways; that may not be obvious.
-- On desktop the top bar wraps onto two lines at about 1280 px.
-- Waiting on iPad feedback about the reworked crop mode and AirPrint (as of 2026-12-20). The user has confirmed on the iPad that zoom and the language switch work.
-- At 500 % zoom the working copy (max. 1400 px) can look slightly soft; the export always uses the original.
-- zh-TW (Taiwan) currently gets simplified Mandarin (`zh`). A traditional-script variant would be a 21st language.
-- The translations still need native-speaker review (see "Languages").
+## Testing
+
+**Run after every change:** `powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1` (optionally `-Only <name>` and `-Screenshots`).
+Exit code 1 on failures. It needs Edge or Chrome, no Node or Python. Never start two runs at the same time, they use the same ports.
+
+- Add new features as a new `tests/*.test.js`: plain JS that uses `window.CollageApp` and writes `PASS …`, `FAIL …` or `ERROR …` lines into `<pre id="testout">`.
+  Pin the language with `setLanguage('de')` if the test checks texts.
+- The runner puts each test into a copy of `index.html` in `%TEMP%\foto-collage-tests\`. Screenshots go there too.
+- Save the runner as **UTF-8 with BOM**, or Windows PowerShell 5.1 shows the umlauts wrong.
+- For a phone view, use `Emulation.setDeviceMetricsOverride` (390×800, mobile); the width of `#app` alone doesn't trigger the media query.
+- Simulate pointers with `new PointerEvent(...)`.
+- Real touch gestures, AirPrint and the installation on iOS can only be tested by the user on the iPad or iPhone. The user confirmed crop mode and AirPrint on 2026-12-24.
+
+## Release
+
+Use the skill `foto-collage-release`. If your tool does not load it on its own, read `.claude/skills/foto-collage-release/SKILL.md` and follow it.

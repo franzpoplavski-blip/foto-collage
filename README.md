@@ -39,15 +39,23 @@ Außer Deutsch und Englisch wurden die Übersetzungen nicht von Muttersprachlern
 
 ## Auf Geräte bringen
 
-- **Windows, Linux, Android:** `index.html` per Doppelklick bzw. in der Dateien-App öffnen. Es wird nur diese eine Datei gebraucht.
-- **iPhone/iPad:** iOS führt lokale HTML-Dateien nicht aus. Deshalb https://franzpoplavski-blip.github.io/foto-collage/ in Safari öffnen und über *Teilen → Zum Home-Bildschirm* hinzufügen. Danach läuft die App auch offline. Nach einem Update die App einmal ganz schließen und neu öffnen.
+Auf allen Geräten https://franzpoplavski-blip.github.io/foto-collage/ im Browser öffnen. Wer die App installiert, kann sie auch offline benutzen:
+
+- **Windows, Linux, Android:** im Menü von Chrome oder Edge *App installieren* bzw. *Zum Startbildschirm hinzufügen* wählen.
+- **iPhone/iPad:** in Safari über *Teilen → Zum Home-Bildschirm* hinzufügen.
   Drucken: **Drucken → Jetzt drucken** öffnet den AirPrint-Dialog. Alternativ das PDF über **Teilen … → Drucken** ausgeben.
+
+Nach einem Update die App einmal ganz schließen und neu öffnen.
+
+Am PC geht es auch ohne Internet und Installation: den ganzen Ordner herunterladen und `index.html` doppelt anklicken.
 
 ## Dateien
 
-- `index.html`: die komplette App (HTML, CSS und JavaScript in einer Datei)
+- `index.html`, `css/`, `js/`: die App
+- `lang/`: die Texte, eine Datei pro Sprache
 - `manifest.webmanifest`, `sw.js`, `icons/`: nur für die installierbare Version (PWA)
 - `tests/`: automatische Tests (siehe unten)
+- `docs/plan.md`: offene Punkte
 - `AGENTS.md`: technische Notizen für die Weiterentwicklung mit KI-Agenten (`CLAUDE.md` verweist darauf)
 
 Quellcode: https://github.com/franzpoplavski-blip/foto-collage

@@ -20,14 +20,14 @@ Run all commands in the project folder. The Git rules (address, commit messages,
 ## 2. Check the documentation
 
 - `README.md` and `README.en.md` must match the app and each other.
-- `AGENTS.md` must match changed behavior and the number of tests.
+- `AGENTS.md` must match changed behavior.
 
 ## 3. Bump the cache
 
 - Needed if a file listed in `ASSETS` in `sw.js`, or `sw.js` itself, differs from `origin/main`. Without it, installed apps keep the old files.
 - Raise `CACHE` (`foto-collage-vN`) to one more than the version on `origin/main`: `git show origin/main:sw.js`. Raise it only once per release.
 - If only documentation, tests or agent files changed, leave it as it is.
-- A new file that the app loads must also be added to `ASSETS`.
+- A new file that the app loads must also be in `ASSETS`. The test `offline` checks it.
 
 ## 4. Test
 
@@ -45,12 +45,13 @@ Run all commands in the project folder. The Git rules (address, commit messages,
 - Wait for the build of this commit, usually one or two minutes. Ask every 15 seconds, for at most 5 minutes:
   `gh api repos/franzpoplavski-blip/foto-collage/pages/builds/latest --jq '.status + " " + .commit'`
   It must report `built` and the hash from `git rev-parse HEAD`. On `errored`, show the user `.error.message`.
-- Compare the live files with the commit. Each pair must print the same hash (Git Bash):
+- Compare the live files with the commit. It must print nothing (Git Bash):
 
 ```
-for f in index.html sw.js; do
-  git show "HEAD:$f" | sha256sum
-  curl -sf "https://franzpoplavski-blip.github.io/foto-collage/$f?v=$(git rev-parse --short HEAD)" | sha256sum
+for f in sw.js $(git ls-files index.html manifest.webmanifest css js lang icons); do
+  a=$(git show "HEAD:$f" | sha256sum)
+  b=$(curl -sf "https://franzpoplavski-blip.github.io/foto-collage/$f?v=$(git rev-parse --short HEAD)" | sha256sum)
+  [ "$a" = "$b" ] || echo "DIFFERENT: $f"
 done
 ```
 

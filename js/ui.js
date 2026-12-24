@@ -14,11 +14,34 @@ function toast(text) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
 
+// The top bar gets narrower in steps as long as that saves a row. Phones never wrap it, so they keep all labels.
+function fitTopBar() {
+  const bar = $('topBar');
+  let best = '', height = Infinity;
+  for (const step of ['bar', 'bar compact', 'bar tight']) {
+    bar.className = step;
+    if (bar.offsetHeight < height) { best = step; height = bar.offsetHeight; }
+  }
+  bar.className = best;
+  updateTopBarArrows();
+}
+// scrollLeft is negative in right-to-left languages.
+function updateTopBarArrows() {
+  const bar = $('topBar'), pos = Math.abs(bar.scrollLeft), max = bar.scrollWidth - bar.clientWidth;
+  $('btnBarStart').hidden = pos <= 1;
+  $('btnBarEnd').hidden = pos >= max - 1;
+}
+function scrollTopBar(direction) {
+  const bar = $('topBar'), sign = document.documentElement.dir === 'rtl' ? -direction : direction;
+  bar.scrollBy({ left: sign * bar.clientWidth * 0.7, behavior: 'smooth' });
+}
+
 function updateUI() {
   const it = state.selected;
   const square = FORMATS[state.format][0] === FORMATS[state.format][1];
   $('selFormat').value = state.format;
-  $('btnOrient').textContent = t(square ? 'square' : state.landscape ? 'landscape' : 'portrait');
+  const orientation = t(square ? 'square' : state.landscape ? 'landscape' : 'portrait');
+  if ($('btnOrient').textContent !== orientation) { $('btnOrient').textContent = orientation; fitTopBar(); }
   $('btnOrient').disabled = square;
   $('selTemplate').value = state.template;
   $('inpGap').value = state.gap;
@@ -222,6 +245,11 @@ window.addEventListener('drop', e => {
   wrap.classList.remove('drop');
   addFiles(e.dataTransfer.files);
 });
+
+$('topBar').addEventListener('scroll', updateTopBarArrows, { passive: true });
+$('btnBarStart').addEventListener('click', () => scrollTopBar(-1));
+$('btnBarEnd').addEventListener('click', () => scrollTopBar(1));
+new ResizeObserver(fitTopBar).observe($('app'));
 
 $('btnZoomIn').addEventListener('click', () => zoomBy(1.5));
 $('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.5));

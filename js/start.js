@@ -20,6 +20,7 @@ function applyLanguage() {
   $('selLang').value = lang;
   updateUI();
   updateZoomUI();
+  fitTopBar();
 }
 function setLanguage(code, remember) {
   lang = I18N[code] ? code : 'en';

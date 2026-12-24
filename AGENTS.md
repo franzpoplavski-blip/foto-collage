@@ -37,6 +37,8 @@ A simple photo collage generator that runs entirely in the browser. It is for fa
 - Don't name a local variable `t` where you need the function: it shadows it and gives a TDZ error.
 - On iOS, **never call share or print directly after async work**; they need a fresh tap.
 - `#ctxBar` keeps its fixed height of 57 px and never wraps, or the canvas changes its size and breaks two-finger gestures. The test `leiste` checks it.
+- `#topBar` hides labels in steps (`fitTopBar()` in `ui.js`) to save rows. A new control there must still fit into one row at 1280 px in every language.
+  The test `topbar` checks it.
 - Export: load the original images one after another, and stay within `MAX_EXPORT_AREA`. Both are limits of iPads.
 - `window.CollageApp` exposes internals for the tests; keep it.
 - The version `CACHE` in `sw.js` goes up with every release, see "Release". Never refresh single files in the service worker, that mixes versions.

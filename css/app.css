@@ -29,6 +29,22 @@
     padding-right: max(10px, env(safe-area-inset-right));
   }
   header.bar { padding-top: max(8px, env(safe-area-inset-top)); }
+  /* Steps of fitTopBar() in js/ui.js, so that the top bar fits into one row */
+  #topBar.compact .wide, #topBar.tight .wide, #topBar.tight .medium { display: none; }
+  #topBar.compact select, #topBar.tight select { width: 116px; text-overflow: ellipsis; }
+  #topBar.compact input[type=range], #topBar.tight input[type=range] { width: 80px; }
+
+  /* Arrows at the edges of the top bar, as long as it can be swiped in that direction */
+  .bar-wrap { position: relative; flex: none; }
+  .more {
+    position: absolute; top: 0; bottom: 1px; width: 48px; padding: 0; justify-content: center;
+    border: none; border-radius: 0; font-size: 28px; color: var(--accent);
+  }
+  .more.start { inset-inline-start: 0; background: linear-gradient(to right, var(--panel) 65%, transparent); }
+  .more.end { inset-inline-end: 0; background: linear-gradient(to left, var(--panel) 65%, transparent); }
+  [dir=rtl] .more.start { background: linear-gradient(to left, var(--panel) 65%, transparent); }
+  [dir=rtl] .more.end { background: linear-gradient(to right, var(--panel) 65%, transparent); }
+
   footer.bar {
     border-top: 1px solid var(--border); border-bottom: none;
     padding-bottom: max(8px, env(safe-area-inset-bottom));

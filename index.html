@@ -15,14 +15,15 @@
 </head>
 <body>
 <div id="app">
-  <header class="bar">
+  <div class="bar-wrap">
+  <header class="bar" id="topBar">
     <div class="group">
       <button class="primary" id="btnAdd" data-i18n-title="add_title" title="Fotos hinzufügen"><span class="ico">＋</span> <span data-i18n="add">Fotos</span></button>
       <button id="btnText" data-i18n-title="text_title" title="Text hinzufügen"><span class="ico" style="font-family:Georgia,serif;font-weight:bold">T</span> <span data-i18n="text">Text</span></button>
     </div>
     <div class="sep"></div>
     <div class="group">
-      <span class="lbl" data-i18n="template">Vorlage</span>
+      <span class="lbl wide" data-i18n="template">Vorlage</span>
       <select id="selTemplate" data-i18n-title="template" title="Vorlage">
         <option value="raster" data-i18n="tpl_raster">Raster</option>
         <option value="gross" data-i18n="tpl_gross">Ein großes Bild</option>
@@ -33,7 +34,7 @@
     </div>
     <div class="sep"></div>
     <div class="group">
-      <span class="lbl" data-i18n="format">Format</span>
+      <span class="lbl wide" data-i18n="format">Format</span>
       <select id="selFormat" data-i18n-title="format_title" title="Papierformat">
         <option value="10x15">10 × 15 cm</option>
         <option value="13x18">13 × 18 cm</option>
@@ -44,11 +45,11 @@
     </div>
     <div class="sep"></div>
     <div class="group">
-      <span class="lbl" data-i18n="gap">Abstand</span>
+      <span class="lbl medium" data-i18n="gap">Abstand</span>
       <input type="range" id="inpGap" min="0" max="15" step="1" value="3" data-i18n-title="gap_title" title="Abstand zwischen den Fotos">
     </div>
     <div class="group">
-      <span class="lbl" data-i18n="background">Hintergrund</span>
+      <span class="lbl medium" data-i18n="background">Hintergrund</span>
       <input type="color" id="inpBg" value="#ffffff" data-i18n-title="bg_title" title="Hintergrundfarbe">
     </div>
     <div class="spacer"></div>
@@ -57,10 +58,14 @@
       <select id="selLang" data-i18n-title="lang_title" title="Sprache"></select>
     </div>
     <div class="group">
-      <button id="btnUndo" data-i18n-title="undo_title" title="Rückgängig (Strg+Z)" disabled><span class="ico">↶</span> <span class="hide-narrow" data-i18n="undo">Rückgängig</span></button>
+      <button id="btnUndo" data-i18n-title="undo_title" title="Rückgängig (Strg+Z)" disabled><span class="ico">↶</span> <span class="hide-narrow wide" data-i18n="undo">Rückgängig</span></button>
       <button id="btnNew" data-i18n-title="new_title" title="Alles entfernen und neu beginnen" data-i18n="new">Neu</button>
     </div>
   </header>
+  <!-- Only for swiping. Keyboard and screen reader reach the controls directly. -->
+  <button class="more start" id="btnBarStart" tabindex="-1" aria-hidden="true" hidden>‹</button>
+  <button class="more end" id="btnBarEnd" tabindex="-1" aria-hidden="true" hidden>›</button>
+  </div>
 
   <div class="bar" id="ctxBar" hidden>
     <span class="lbl" id="ctxIdle" data-i18n="idle_hint">Foto oder Text antippen zum Bearbeiten · Zwei Finger auf dem Hintergrund zoomen die Ansicht</span>

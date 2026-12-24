@@ -31,7 +31,7 @@ Run all commands in the project folder. The Git rules (address, commit messages,
 
 ## 4. Test
 
-- `powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1` must end with exit code 0 and "0 fehlgeschlagen". Always run all suites, also for small changes.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1` must end with exit code 0 and "GREEN". Always run all suites, also for small changes.
 - Don't start several runs at the same time: they use the same browser ports.
 
 ## 5. Commit and push

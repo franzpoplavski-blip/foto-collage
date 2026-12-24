@@ -6,6 +6,7 @@
   Each file tests\*.test.js is inserted into a copy of index.html (before </body>).
   The test writes its results as lines "PASS ..." / "FAIL ..." / "ERROR ..."
   into <pre id="testout">. The script reads them over the DevTools protocol.
+  Prints one line if all tests pass, otherwise only the failures. All results are in results.log in the work folder.
   Needs only PowerShell and Edge, no Node or Python.
 
 .EXAMPLE
@@ -62,6 +63,8 @@ $tests = Get-ChildItem (Join-Path $PSScriptRoot '*.test.js') | Where-Object { $_
 if (-not $tests) { throw "Keine Tests gefunden (Filter: '$Only')." }
 
 $totalPass = 0; $totalFail = 0; $port = 9400
+$log = Join-Path $work 'results.log'
+[IO.File]::WriteAllText($log, '', $utf8)
 foreach ($t in $tests) {
   $name = $t.BaseName -replace '\.test$', ''
   $page = Join-Path $work "$name.html"
@@ -107,13 +110,12 @@ foreach ($t in $tests) {
 
   $pass = @($lines | Where-Object { $_ -like 'PASS*' }).Count
   $fail = @($lines | Where-Object { $_ -like 'FAIL*' -or $_ -like 'ERROR*' })
+  if (-not $pass -and -not $fail.Count) { $fail = @('ERROR The test wrote no results.') }
   $totalPass += $pass; $totalFail += $fail.Count
-  $color = if ($fail.Count) { 'Red' } else { 'Green' }
-  Write-Host ("{0,-12} {1,3} bestanden, {2} fehlgeschlagen" -f $name, $pass, $fail.Count) -ForegroundColor $color
-  $fail | ForEach-Object { Write-Host "   $_" -ForegroundColor Red }
-  if ($Screenshots -and $shotFile) { Write-Host "   Screenshot: $shotFile" }
+  [IO.File]::AppendAllText($log, "== $name`n$(($lines + $fail | Select-Object -Unique) -join "`n")`n", $utf8)
+  $fail | ForEach-Object { Write-Host "${name}: $_" -ForegroundColor Red }
 }
 
-Write-Host ''
-Write-Host "Gesamt: $totalPass bestanden, $totalFail fehlgeschlagen" -ForegroundColor $(if ($totalFail) { 'Red' } else { 'Green' })
-if ($totalFail) { exit 1 }
+if ($Screenshots) { Write-Host "Screenshots: $work" }
+if ($totalFail) { Write-Host "RED: $totalPass passed, $totalFail failed. Full log: $log" -ForegroundColor Red; exit 1 }
+Write-Host "GREEN: $totalPass tests" -ForegroundColor Green

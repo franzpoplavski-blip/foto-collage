@@ -1,7 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Sprache anwenden: Texte mit data-i18n*, Schreibrichtung, Zahlenformat
+// Loaded last: applies the language (texts with data-i18n*, writing direction, number format) and starts the app.
+// In right-to-left languages the whole UI is mirrored. Only #zoomCtl keeps its order, and the canvas is not affected.
 // ---------------------------------------------------------------------------
 function applyLanguage() {
   const root = document.documentElement;
@@ -22,7 +23,7 @@ function applyLanguage() {
 }
 function setLanguage(code, remember) {
   lang = I18N[code] ? code : 'en';
-  if (remember) { try { localStorage.setItem('fotoCollage.lang', lang); } catch (_) { /* privat */ } }
+  if (remember) { try { localStorage.setItem('fotoCollage.lang', lang); } catch (_) { /* private mode */ } }
   applyLanguage();
 }
 for (const [code, name] of LANGS) {
@@ -36,5 +37,5 @@ updateUI();
 updateZoomUI();
 resize();
 
-// Zugriff für Tests und Fehlersuche
+// Access for tests and debugging
 window.CollageApp = { state, view, setSelected, setLanguage, detectLanguage, t, I18N, LANGS, toggleCrop, zoomBy, resetZoom, addFiles, applyTemplate, renderExport, makePdf, pageSize, setFormat, undo, addText, exportAs };

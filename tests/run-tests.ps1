@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Führt die Browser-Tests der Foto-Collage aus (Edge oder Chrome ohne sichtbares Fenster).
+  Runs the browser tests of the photo collage app (Edge or Chrome without a visible window).
 
 .DESCRIPTION
-  Jede Datei tests\*.test.js wird in eine Kopie von index.html eingesetzt (vor </body>).
-  Der Test schreibt seine Ergebnisse als Zeilen "PASS ..." / "FAIL ..." / "ERROR ..."
-  in <pre id="testout">. Das Skript liest sie über das DevTools-Protokoll aus.
-  Benötigt nur PowerShell und Edge, kein Node/Python.
+  Each file tests\*.test.js is inserted into a copy of index.html (before </body>).
+  The test writes its results as lines "PASS ..." / "FAIL ..." / "ERROR ..."
+  into <pre id="testout">. The script reads them over the DevTools protocol.
+  Needs only PowerShell and Edge, no Node or Python.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
@@ -14,8 +14,8 @@
   powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -Only zoom -Screenshots
 #>
 param(
-  [string]$Only = '',          # nur Tests, deren Dateiname dies enthält
-  [switch]$Screenshots,        # Screenshot je Test in den Arbeitsordner schreiben
+  [string]$Only = '',          # only tests with this in their file name
+  [switch]$Screenshots,        # write a screenshot per test into the work folder
   [int]$TimeoutSec = 60
 )
 $ErrorActionPreference = 'Stop'

@@ -1,7 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Export: Bild, PDF, Drucken
+// Export: image, PDF, printing.
+// On iOS, sharing and printing need a fresh tap. So the dialog opens after rendering, and only its buttons share or print.
 // ---------------------------------------------------------------------------
 function toBlob(c, type, q) {
   return new Promise((resolve, reject) =>
@@ -21,11 +22,11 @@ async function renderExport() {
   x.fillRect(0, 0, c.width, c.height);
   const k = c.width / W;
   x.setTransform(k, 0, 0, k, 0, 0);
-  // Fotos nacheinander in voller Auflösung laden, damit der Speicher reicht
+  // Load the photos in full resolution one after another, or the memory of an iPad runs out
   for (const it of state.items) {
     if (it.type === 'image') {
       let img = null;
-      try { img = await loadImage(it.src); } catch (_) { /* Arbeitskopie verwenden */ }
+      try { img = await loadImage(it.src); } catch (_) { /* use the working copy */ }
       drawImageItem(x, it, img || it.preview, k);
       if (img) img.src = '';
     } else {
@@ -106,7 +107,7 @@ async function exportAs(kind) {
       blob = makePdf(new Uint8Array(await jpg.arrayBuffer()), c.width, c.height, W, H);
       name = fileName('pdf');
     }
-    c.width = c.height = 1;   // Speicher freigeben
+    c.width = c.height = 1;   // free the memory
     hideBusy();
     openResult(kind, blob, name, jpg, W, H);
   } catch (err) {

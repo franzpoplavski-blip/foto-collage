@@ -1,7 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Auswahl & Bedienung
+// Selection and pointer gestures.
+// Kinds: move, scale (corners, uniform), resize (edges), rotate, crop, pinch (changes the selected item), viewPinch (zooms the view), tapEmpty, pan.
 // ---------------------------------------------------------------------------
 function setSelected(it) {
   if (state.selected !== it) state.cropMode = false;
@@ -98,7 +99,7 @@ function startSingle(p) {
   const tol = p.type === 'touch' ? 24 : 12;
   const sel = state.selected;
   if (sel && state.cropMode && sel.type === 'image') {
-    // Kanten/Ecken schneiden zu, das Foto selbst (auch der blasse Teil) wird verschoben
+    // Edges and corners crop, the photo itself (also its faded part) is moved
     const h = hitCropEdge(sel, p, p.type === 'touch' ? 30 : 14);
     if (h) {
       beginChange();
@@ -131,7 +132,7 @@ function startSingle(p) {
   gesture = { kind: 'tapEmpty', s0: p, pan0: { x: view.panX, y: view.panY } };
 }
 
-// Ein Finger (oder Maus) auf freier Fläche: Ansicht verschieben, wenn hineingezoomt
+// One finger (or the mouse) on empty space: move the view when zoomed in
 function updatePan(p) {
   const g = gesture;
   if (g.kind === 'tapEmpty') {
@@ -186,12 +187,10 @@ function updateSingle(p) {
   requestDraw();
 }
 
-// Zwei Finger: auf dem ausgewählten Foto wird das Foto verändert,
-// sonst (Hintergrund oder nicht ausgewähltes Foto) die Ansicht gezoomt.
-// Rahmenkanten verschieben (g.handle enthält n/s/e/w), gegenüberliegende Kanten bleiben fest.
-// Das Foto bleibt dabei auf der Seite stehen (gleiche Größe und Lage) – es wird also
-// zugeschnitten statt neu eingepasst. Nur wenn der Rahmen über das Foto hinaus wächst,
-// wird das Foto so wenig wie nötig vergrößert. Im Ausschnitt-Modus stoppen die Kanten am Bildrand.
+// Moves edges of the frame (g.handle contains n/s/e/w), the opposite edges stay fixed.
+// The photo stays in place on the page (same size and position), so it is cropped and not fitted again.
+// Only when the frame grows past the photo is the photo enlarged, as little as necessary.
+// In crop mode the edges stop at the edge of the photo.
 function resizeFrame(g, it, s, pg) {
   const P = pageToLocal(s, pg.x, pg.y), P0 = pageToLocal(s, g.p0.x, g.p0.y);
   const dx = P.x - P0.x, dy = P.y - P0.y, hd = g.handle;
@@ -212,7 +211,7 @@ function resizeFrame(g, it, s, pg) {
   it.y = s.y + cxL * sn + cyL * c;
   if (it.type !== 'image') return;
   const fw = Math.max(1, w - 2 * b), fh = Math.max(1, h - 2 * b);
-  const k0 = Math.max(fw / s.iw, fh / s.ih);              // Maßstab, der den Rahmen gerade füllt
+  const k0 = Math.max(fw / s.iw, fh / s.ih);              // scale that just fills the frame
   it.zoom = Math.max(1, (geo.dw / s.iw) / k0);
   const dw = s.iw * k0 * it.zoom, dh = s.ih * k0 * it.zoom;
   const rx = (dw - fw) / 2, ry = (dh - fh) / 2;
@@ -220,13 +219,14 @@ function resizeFrame(g, it, s, pg) {
   it.cy = ry > 0.01 ? clamp((geo.offy - cyL) / ry, -1, 1) : 0;
 }
 
+// Two fingers change the selected item. Anywhere else (background or another photo) they zoom the view.
 function startPinch() {
   const g = gesture, sel = state.selected;
   const [a, b] = [...pointers.values()];
   const onSelected = sel && g && (g.kind === 'move' ? g.wasSelected
     : ['scale', 'resize', 'rotate', 'crop'].includes(g.kind));
   if (!onSelected) {
-    if (g && g.kind === 'move') {          // ersten Finger nicht als Verschieben werten
+    if (g && g.kind === 'move') {          // undo what the first finger moved by accident
       Object.assign(g.it, g.start);
       if (openChange) state.layoutDirty = openChange.layoutDirty;
       guides = [];
@@ -251,7 +251,7 @@ function updatePinch() {
   const g = gesture, it = g.it, s = g.start;
   const f = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(g.d0, 1);
   if (g.crop) {
-    // Foto im Rahmen zoomen; der Bildpunkt zwischen den Fingern bleibt unter den Fingern
+    // Zoom the photo in its frame; the point between the fingers stays under them
     const geo0 = coverGeom(s);
     it.zoom = clamp(s.zoom * f, 1, Math.max(8, s.zoom));
     const geo1 = coverGeom(it);
@@ -292,7 +292,7 @@ function handleTap(it) {
 }
 
 canvas.addEventListener('pointerdown', e => {
-  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetische Events */ }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events of the tests */ }
   pointers.set(e.pointerId, pointerPos(e));
   if (pointers.size === 1) startSingle(pointers.get(e.pointerId));
   else if (pointers.size === 2) startPinch();
@@ -318,7 +318,7 @@ function endPointer(e) {
       if (gesture.kind === 'tapEmpty') setSelected(null);
       else if (gesture.kind === 'move' && !gesture.moved) handleTap(gesture.it);
       else if (['scale', 'resize', 'rotate'].includes(gesture.kind) && !gesture.moved && !gesture.crop) {
-        // Griff nur angetippt, nicht gezogen: das Foto darunter auswählen (Griffe ragen über Nachbarn)
+        // Handle only tapped, not dragged: select the photo underneath (handles stick out over neighbours)
         const s0 = gesture.s0, under = hitItem(toPage(s0.x, s0.y));
         if (under && under !== gesture.it) setSelected(under);
       }
@@ -362,7 +362,7 @@ function hoverCursor(p) {
 let wheelTimer = 0;
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  // Strg/Cmd + Mausrad und Touchpad-Zoom: Ansicht zoomen
+  // Ctrl/Cmd + wheel and touchpad zoom: zoom the view
   if (e.ctrlKey || e.metaKey) {
     zoomBy(Math.exp(-clamp(e.deltaY, -60, 60) * 0.01), pointerPos(e));
     return;

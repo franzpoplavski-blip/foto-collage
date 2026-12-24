@@ -1,12 +1,13 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Zeichnen
+// Drawing and view. The view zoom is only for editing and never changes the export.
+// draw(): paper, faded parts outside the page, page content, crop ghost, snap guides, handles (in screen px).
 // ---------------------------------------------------------------------------
 const canvas = $('stage');
 const ctx = canvas.getContext('2d');
 const wrap = $('stageWrap');
-// s = Bildschirm-px pro mm, fit = s bei „ganze Seite“, zoom = Faktor darauf, pan = Verschiebung in px
+// s = screen px per mm, fit = s for the whole page, zoom = factor on top of it (s = fit * zoom), pan = offset in px
 const view = { s: 1, fit: 1, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1 };
 const MAX_ZOOM = 5;
 const measureCtx = document.createElement('canvas').getContext('2d');
@@ -21,14 +22,14 @@ function layoutView() {
   if (view.zoom <= 1) { view.panX = 0; view.panY = 0; }
   const pw = W * view.s, ph = H * view.s;
   const bx = (cw - pw) / 2, by = (ch - ph) / 2;
-  // Die Seite darf nie ganz aus dem Bild geschoben werden
+  // The page must never be pushed completely out of view
   view.ox = clamp(bx + view.panX, Math.min(bx, cw / 2 - pw), Math.max(bx, cw / 2));
   view.oy = clamp(by + view.panY, Math.min(by, ch / 2 - ph), Math.max(by, ch / 2));
   view.panX = view.ox - bx;
   view.panY = view.oy - by;
 }
 
-// Zoomt so, dass der Seitenpunkt pg (mm) am Bildschirmpunkt sp (px) liegt
+// Zooms so that the page point pg (mm) is at the screen point sp (px)
 function zoomAt(pg, sp, z) {
   layoutView();
   view.zoom = clamp(z, 1, MAX_ZOOM);
@@ -79,7 +80,7 @@ function pageToLocal(it, px, py) {
   return { x: dx * c + dy * s, y: -dx * s + dy * c };
 }
 
-// Der Rand liegt innerhalb des Rahmens (w × h); das Foto füllt die Innenfläche fw × fh.
+// The border lies inside the frame (w × h), so neighbours cannot cover it. The photo fills the inner area fw × fh.
 function coverGeom(it) {
   const b = it.border || 0;
   const fw = Math.max(1, it.w - 2 * b), fh = Math.max(1, it.h - 2 * b);
@@ -89,7 +90,7 @@ function coverGeom(it) {
 }
 function defaultBorder(it) { return Math.max(1.5, Math.min(it.w, it.h) * 0.045); }
 
-// k = Pixel pro mm auf der Ziel-Canvas (für Schatten, die nicht mitskaliert werden)
+// k = pixels per mm on the target canvas (for shadows, which ignore the transform)
 function drawImageItem(c, it, src, k) {
   c.save();
   c.translate(it.x, it.y);
@@ -164,7 +165,7 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(d, 0, 0, d, 0, 0);
 
-  // Papier
+  // Paper
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.22)';
   ctx.shadowBlur = 18 * d;
@@ -173,14 +174,14 @@ function draw() {
   ctx.fillRect(view.ox, view.oy, W * view.s, H * view.s);
   ctx.restore();
 
-  // Was über den Rand ragt, blass zeigen, damit man es wiederfindet
+  // Show faded what sticks out past the edge, so it can be found again
   ctx.save();
   ctx.translate(view.ox, view.oy);
   ctx.scale(view.s, view.s);
   drawItems(ctx, k, 0.3);
   ctx.restore();
 
-  // Inhalt auf dem Papier
+  // Content on the paper
   ctx.save();
   ctx.beginPath();
   ctx.rect(view.ox, view.oy, W * view.s, H * view.s);
@@ -248,12 +249,12 @@ function handles(it) {
   return list;
 }
 
-// Ausschnitt-Modus: Welche Kante(n) liegen unter dem Finger? Greifbar ist ein Streifen
-// entlang der ganzen Kante (außen tol px, innen höchstens 30 % des Rahmens).
+// Crop mode: which edges are under the finger? A band along the whole edge can be grabbed
+// (tol px outside, at most 30 % of the frame inside). Corners crop as well, they never scale.
 function hitCropEdge(it, p, tol) {
   const pg = toPage(p.x, p.y), l = pageToLocal(it, pg.x, pg.y);
   const t = tol / view.s, hw = it.w / 2, hh = it.h / 2;
-  const dN = l.y + hh, dS = hh - l.y, dW = l.x + hw, dE = hw - l.x;   // > 0 = innen
+  const dN = l.y + hh, dS = hh - l.y, dW = l.x + hw, dE = hw - l.x;   // > 0 = inside
   if (Math.min(dN, dS, dW, dE) < -t) return null;
   const inY = Math.min(t, it.h * 0.3), inX = Math.min(t, it.w * 0.3);
   const near = (d, inside) => d >= -t && d <= inside;
@@ -264,7 +265,7 @@ function hitCropEdge(it, p, tol) {
 }
 
 function drawCropFrame(it) {
-  const hw = it.w / 2, hh = it.h / 2, u = 1 / view.s;          // u = 1 Bildschirm-px in mm
+  const hw = it.w / 2, hh = it.h / 2, u = 1 / view.s;          // u = 1 screen px in mm
   const P = (x, y) => localToScreen(it, x, y);
   const line = (pts, width, color) => {
     ctx.beginPath();
@@ -273,13 +274,13 @@ function drawCropFrame(it) {
   };
   ctx.save();
   ctx.lineCap = 'round';
-  // Drittel-Linien
+  // Lines at the thirds
   for (const f of [-1 / 6, 1 / 6]) {
     line([[f * it.w, -hh], [f * it.w, hh]], 1, 'rgba(255,255,255,.75)');
     line([[-hw, f * it.h], [hw, f * it.h]], 1, 'rgba(255,255,255,.75)');
   }
   line([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]], 2, '#e07b00');
-  // Eckwinkel und Kantenbalken, gut sichtbar und mit dem Finger zu treffen
+  // Corner brackets and edge bars, easy to see and to hit with a finger
   const L = Math.min(22 * u, it.w / 3, it.h / 3), B = Math.min(14 * u, it.w / 4, it.h / 4);
   const o = 2 * u;
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

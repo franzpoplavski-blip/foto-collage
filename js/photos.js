@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Fotos laden
+// Loading photos. There is no HEIC decoder: Safari reads HEIC itself and iOS converts it on selection. Elsewhere a hint appears.
 // ---------------------------------------------------------------------------
 function loadImage(url) {
   return new Promise((resolve, reject) => {

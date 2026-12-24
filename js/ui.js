@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Oberfläche
+// User interface: bars, dialogs, buttons, keyboard, drag and drop, service worker.
 // ---------------------------------------------------------------------------
 function showBusy(text) { $('busyText').textContent = text; $('busy').hidden = false; }
 function hideBusy() { $('busy').hidden = true; }
@@ -26,8 +26,8 @@ function updateUI() {
   $('btnUndo').disabled = undoStack.length === 0;
   $('btnRearrange').disabled = !state.items.some(i => i.type === 'image');
 
-  // Die Leiste bleibt sichtbar, sobald es Inhalte gibt: so springt die Arbeitsfläche
-  // beim Antippen eines Fotos nicht (wichtig für Zwei-Finger-Gesten).
+  // The bar stays visible as soon as there are items. Otherwise the canvas would change its size
+  // on the first tap on a photo, which breaks two-finger gestures.
   const wasHidden = $('ctxBar').hidden;
   $('ctxBar').hidden = state.items.length === 0;
   $('ctxIdle').hidden = !!it;
@@ -106,7 +106,7 @@ function setFormat(format, landscape) {
   updateUI();
 }
 
-// Bedienelemente verdrahten
+// Connect the controls
 for (const [key, f] of Object.entries(FONTS)) {
   const o = document.createElement('option');
   o.value = key; o.style.fontFamily = f.css;
@@ -209,7 +209,7 @@ window.addEventListener('keydown', e => {
   if (mv) { e.preventDefault(); commit(() => { it.x += mv[0]; it.y += mv[1]; markChanged(it); }); }
 });
 
-// Fotos per Drag & Drop
+// Photos by drag and drop
 let dragDepth = 0;
 const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; wrap.classList.add('drop'); });
@@ -226,13 +226,13 @@ window.addEventListener('drop', e => {
 $('btnZoomIn').addEventListener('click', () => zoomBy(1.5));
 $('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.5));
 $('btnZoomFit').addEventListener('click', resetZoom);
-// Safari (iPad) soll nicht die ganze Seite zoomen, wir zoomen selbst
+// Safari (iPad) must not zoom the whole page, the app zooms itself
 for (const ev of ['gesturestart', 'gesturechange']) wrap.addEventListener(ev, e => e.preventDefault());
 
 new ResizeObserver(resize).observe(wrap);
-window.addEventListener('afterprint', () => { /* Druckbild bleibt bis zum Schließen des Dialogs */ });
+window.addEventListener('afterprint', () => { /* the print image stays until the dialog is closed */ });
 
-// Als App installierbar und offline nutzbar, wenn über http(s) geöffnet
+// Can be installed and used offline when opened over http(s)
 if (/^https?:$/.test(location.protocol)) {
   const link = document.createElement('link');
   link.rel = 'manifest';

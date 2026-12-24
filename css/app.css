@@ -34,7 +34,7 @@
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     justify-content: center;
   }
-  /* Feste Höhe, nie umbrechen: sonst springt die Arbeitsfläche beim Auswählen */
+  /* Fixed height, never wrap: otherwise the canvas jumps on selection */
   #ctxBar { background: #f6f8fa; height: 57px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   #ctxBar::-webkit-scrollbar { display: none; }
   #ctxHint { flex: 1 1 0; min-width: 0; text-align: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -69,7 +69,7 @@
     -webkit-user-select: text; user-select: text;
   }
 
-  /* Schmale Bildschirme: Leisten seitlich wischen statt umbrechen */
+  /* Narrow screens: swipe the bars sideways instead of wrapping */
   @media (max-width: 760px) {
     header.bar, #ctxBar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
     header.bar::-webkit-scrollbar, #ctxBar::-webkit-scrollbar { display: none; }
@@ -87,7 +87,7 @@
     pointer-events: none;
   }
   #zoomCtl {
-    direction: ltr;   /* − 100 % + bleibt auch bei Arabisch/Urdu in dieser Reihenfolge */
+    direction: ltr;   /* − 100 % + keeps this order in Arabic and Urdu too */
     position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 12px;
     display: flex; gap: 4px; padding: 4px; border-radius: 12px;
     background: rgba(255,255,255,.92); box-shadow: 0 2px 10px rgba(0,0,0,.15);

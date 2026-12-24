@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Rückgängig
+// Undo. Snapshots copy the items shallowly and share their images (preview, src), so objectURLs of photos are never revoked.
 // ---------------------------------------------------------------------------
 const undoStack = [];
 let openChange = null;

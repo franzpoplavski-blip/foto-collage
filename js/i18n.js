@@ -1,8 +1,9 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Sprachen. Reihenfolge der Auswahl = Verbreitung. Fehlende Schlüssel fallen auf Englisch zurück.
-// Übersetzungen außer Deutsch/Englisch sind maschinennah erstellt – Korrekturen willkommen.
+// Languages: tables and lookup. The texts are in lang/<code>.js, start.js applies them to the page.
+// The order of LANGS is the order in the selection (by number of speakers). Missing keys fall back to English, then German.
+// Except for German and English, the translations were written by Claude without review by native speakers. Corrections are welcome.
 // ---------------------------------------------------------------------------
 const LANGS = [
   ['en', 'English'], ['zh', '中文（简体）'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'],
@@ -28,7 +29,7 @@ function fmtNum(v, digits) {
   catch (_) { return String(Math.round(v * 10 ** digits) / 10 ** digits); }
 }
 function detectLanguage() {
-  try { const saved = localStorage.getItem('fotoCollage.lang'); if (saved && I18N[saved]) return saved; } catch (_) { /* privat */ }
+  try { const saved = localStorage.getItem('fotoCollage.lang'); if (saved && I18N[saved]) return saved; } catch (_) { /* private mode */ }
   const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
   for (const l of list) {
     const low = String(l).toLowerCase();

@@ -1,7 +1,13 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Grundeinstellungen
+// Basic settings, state and small helpers.
+// The whole model is in mm on the page, the origin is top left.
+//
+// Image item: { type: 'image', id, order, src (objectURL of the original), iw, ih, preview (canvas), x, y (centre), w, h (frame), rot (rad),
+//   cx, cy (crop offset -1..1), zoom (>= 1), border (mm), borderColor, borderUser (chosen by the user, so applyTemplate keeps it) }
+// Text item: { type: 'text', id, text, font (key of FONTS), bold, color, size (mm, line height / 1.2), x, y, w, h, rot }
+//   w and h come from syncText(): call it after every change of text, font or size.
 // ---------------------------------------------------------------------------
 const FORMATS = {
   '10x15': [100, 150],
@@ -10,21 +16,21 @@ const FORMATS = {
   '15x15': [150, 150],
 };
 const FONTS = {
-  serif: { css: 'Georgia, "Times New Roman", serif' },          // Namen: t('font_' + key)
+  serif: { css: 'Georgia, "Times New Roman", serif' },          // names: t('font_' + key)
   sans:  { css: '"Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif' },
   hand:  { css: '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive' },
   mono:  { css: '"Courier New", Courier, monospace' },
 };
 const EXPORT_DPI = 300;
-const PREVIEW_MAX = 1400;          // Kantenlänge der Arbeitskopie eines Fotos (Speicher sparen)
-const MAX_EXPORT_AREA = 16e6;      // iOS erlaubt höchstens ~16,7 Megapixel pro Canvas
-const MIN_SIZE = 5;                // kleinste Fotogröße in mm
+const PREVIEW_MAX = 1400;          // longest side of the working copy of a photo (saves memory)
+const MAX_EXPORT_AREA = 16e6;      // iOS allows at most about 16.7 megapixels per canvas
+const MIN_SIZE = 5;                // smallest photo size in mm
 
 const state = {
   format: 'A4', landscape: false, bg: '#ffffff', gap: 3, template: 'raster',
-  items: [],            // Reihenfolge = Ebenen (letztes Element liegt oben)
+  items: [],            // the order is the z-order (last = on top)
   selected: null,
-  layoutDirty: false,   // true, sobald Fotos von Hand verändert wurden
+  layoutDirty: false,   // true once the user has changed photos by hand
   cropMode: false,
 };
 let nextId = 1, nextOrder = 1;

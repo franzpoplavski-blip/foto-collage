@@ -1,7 +1,9 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Vorlagen (berechnen Rechtecke in mm für die Fotos in Reihenfolge)
+// Templates: calculate rectangles in mm for the photos in their order.
+// applyTemplate() resets crop, zoom and rotation. It runs again on its own until the user changes a photo by hand (state.layoutDirty).
+// After that the manual layout is kept, and a new format scales it.
 // ---------------------------------------------------------------------------
 function gridIn(r, n, gap, aspect) {
   let best = null;
@@ -17,7 +19,7 @@ function gridIn(r, n, gap, aspect) {
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / best.cols), col = i % best.cols;
     const inRow = row === best.rows - 1 ? n - row * best.cols : best.cols;
-    const cw = (r.w - (inRow - 1) * gap) / inRow;   // letzte Reihe füllt die Breite
+    const cw = (r.w - (inRow - 1) * gap) / inRow;   // the last row fills the width
     cells.push({ x: r.x + col * (cw + gap), y: r.y + row * (best.ch + gap), w: cw, h: best.ch });
   }
   return cells;
@@ -105,7 +107,7 @@ function applyTemplate() {
     const c = cells[i];
     Object.assign(it, { x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h,
                         rot: c.rot || 0, cx: 0, cy: 0, zoom: 1 });
-    // Selbst gewählter Rand bleibt erhalten; „Verstreut“ bringt sonst seinen weißen Rand mit
+    // A border chosen by the user is kept; otherwise "verstreut" brings its white border
     if (it.borderUser) { if (it.border > 0) it.border = defaultBorder(it); }
     else { it.border = c.border || 0; it.borderColor = '#ffffff'; }
   });

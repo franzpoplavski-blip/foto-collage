@@ -28,8 +28,8 @@ Tastatur: Entf löscht, Pfeiltasten verschieben (mit Umschalt in größeren Schr
 
 ## Sprachen
 
-Die App gibt es in 20 Sprachen:
-- Englisch, Mandarin (vereinfacht), Hindi, Spanisch, Arabisch, Französisch, Bengalisch
+Die App gibt es in 21 Sprachen:
+- Englisch, Mandarin (vereinfacht und traditionell), Hindi, Spanisch, Arabisch, Französisch, Bengalisch
 - Portugiesisch, Indonesisch, Urdu, Russisch, Deutsch, Japanisch, Nigerianisches Pidgin
 - Marathi, Telugu, Türkisch, Tamil, Kantonesisch (traditionell), Vietnamesisch
 

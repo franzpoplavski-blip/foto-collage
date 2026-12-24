@@ -2,18 +2,18 @@
 
 // ---------------------------------------------------------------------------
 // Languages: tables and lookup. The texts are in lang/<code>.js, start.js applies them to the page.
-// The order of LANGS is the order in the selection (by number of speakers). Missing keys fall back to English, then German.
+// The order of LANGS is the order in the selection (by number of speakers, both kinds of Mandarin together). Missing keys fall back to English, then German.
 // Except for German and English, the translations were written by Claude without review by native speakers. Corrections are welcome.
 // ---------------------------------------------------------------------------
 const LANGS = [
-  ['en', 'English'], ['zh', '中文（简体）'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'],
+  ['en', 'English'], ['zh', '简体中文'], ['zh_hant', '繁體中文'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'],
   ['fr', 'Français'], ['bn', 'বাংলা'], ['pt', 'Português'], ['id', 'Bahasa Indonesia'], ['ur', 'اردو'],
   ['ru', 'Русский'], ['de', 'Deutsch'], ['ja', '日本語'], ['pcm', 'Naijá (Pidgin)'], ['mr', 'मराठी'],
   ['te', 'తెలుగు'], ['tr', 'Türkçe'], ['ta', 'தமிழ்'], ['yue', '粵語（廣東話）'], ['vi', 'Tiếng Việt'],
 ];
 const RTL_LANGS = new Set(['ar', 'ur']);
-const HTML_LANG = { zh: 'zh-Hans', yue: 'yue-Hant-HK' };
-const INTL_LOCALE = { zh: 'zh-CN', yue: 'zh-HK', pcm: 'en-NG' };
+const HTML_LANG = { zh: 'zh-Hans', zh_hant: 'zh-Hant-TW', yue: 'yue-Hant-HK' };
+const INTL_LOCALE = { zh: 'zh-CN', zh_hant: 'zh-TW', yue: 'zh-HK', pcm: 'en-NG' };
 
 const I18N = {};
 
@@ -34,6 +34,7 @@ function detectLanguage() {
   for (const l of list) {
     const low = String(l).toLowerCase();
     if (/^yue/.test(low) || /^zh-(hk|mo)/.test(low) || /^zh-hant-(hk|mo)/.test(low)) return 'yue';
+    if (/^zh-(tw|hant)/.test(low)) return 'zh_hant';
     const base = low.split('-')[0];
     if (I18N[base]) return base;
   }

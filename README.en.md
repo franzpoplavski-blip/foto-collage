@@ -28,8 +28,8 @@ Keyboard: Del deletes, the arrow keys move (with Shift in larger steps), Ctrl+Z 
 
 ## Languages
 
-The app is available in 20 languages:
-- English, Mandarin (Simplified), Hindi, Spanish, Arabic, French, Bengali
+The app is available in 21 languages:
+- English, Mandarin (Simplified and Traditional), Hindi, Spanish, Arabic, French, Bengali
 - Portuguese, Indonesian, Urdu, Russian, German, Japanese, Nigerian Pidgin
 - Marathi, Telugu, Turkish, Tamil, Cantonese (Traditional), Vietnamese
 

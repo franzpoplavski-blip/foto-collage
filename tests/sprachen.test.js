@@ -7,9 +7,9 @@
     const A = window.CollageApp, st = A.state;
     const keys = Object.keys(A.I18N.de);
     const codes = A.LANGS.map(l => l[0]);
-    log(codes.length === 20 && new Set(codes).size === 20, `20 Sprachen in der Auswahl: ${codes.join(' ')}`);
+    log(codes.length === 21 && new Set(codes).size === 21, `21 Sprachen in der Auswahl: ${codes.join(' ')}`);
     log(codes.every(c => A.I18N[c]), 'Für jede Sprache gibt es ein Wörterbuch');
-    log(document.getElementById('selLang').options.length === 20, 'Sprachauswahl hat 20 Einträge');
+    log(document.getElementById('selLang').options.length === 21, 'Sprachauswahl hat 21 Einträge');
 
     // Vollständigkeit und Platzhalter
     const ph = s => (String(s).match(/\{\w+\}/g) || []).sort().join();
@@ -66,7 +66,7 @@
     const orig = Object.getOwnPropertyDescriptor(Navigator.prototype, 'languages');
     const detect = list => { Object.defineProperty(navigator, 'languages', { configurable: true, get: () => list }); return A.detectLanguage(); };
     try { localStorage.removeItem('fotoCollage.lang'); } catch (_) {}
-    const cases = [[['zh-HK'], 'yue'], [['zh-CN'], 'zh'], [['zh-TW'], 'zh'], [['pt-BR'], 'pt'], [['ar-EG', 'de'], 'ar'],
+    const cases = [[['zh-HK'], 'yue'], [['zh-CN'], 'zh'], [['zh-TW'], 'zh_hant'], [['zh-Hant'], 'zh_hant'], [['zh-Hant-TW'], 'zh_hant'], [['zh-Hant-HK'], 'yue'], [['zh-Hans-CN'], 'zh'], [['pt-BR'], 'pt'], [['ar-EG', 'de'], 'ar'],
                    [['xx-YY', 'de-AT'], 'de'], [['xx'], 'en'], [['yue-Hant-HK'], 'yue'], [['pcm-NG'], 'pcm']];
     const bad = cases.filter(([l, want]) => detect(l) !== want).map(([l, want]) => `${l} -> ${detect(l)} (erwartet ${want})`);
     delete navigator.languages; if (orig) Object.defineProperty(Navigator.prototype, 'languages', orig);

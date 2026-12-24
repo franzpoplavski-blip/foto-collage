@@ -33,7 +33,7 @@ A simple photo collage generator that runs entirely in the browser. It is for fa
 - All scripts share one global scope. A name on the top level may exist only once, also not as a property of `window`.
   Code that runs while loading may only use files that are loaded before.
 - **No UI text may be hard-coded.** In the HTML use `data-i18n`, `data-i18n-title`, `-placeholder`, `-aria` and `-alt`, in JS `t(key, {param})`.
-  Add a new text to **all 20** languages. The test `sprachen` checks keys and placeholders.
+  Add a new text to **all 21** languages. The test `sprachen` checks keys and placeholders.
 - Don't name a local variable `t` where you need the function: it shadows it and gives a TDZ error.
 - On iOS, **never call share or print directly after async work**; they need a fresh tap.
 - `#ctxBar` keeps its fixed height of 57 px and never wraps, or the canvas changes its size and breaks two-finger gestures. The test `leiste` checks it.

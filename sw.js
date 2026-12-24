@@ -1,6 +1,6 @@
 // Service worker: keeps the app available offline.
 // Raise the version with every release that changes one of the files, or installed apps keep the old ones.
-const CACHE = 'foto-collage-v6';
+const CACHE = 'foto-collage-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const ASSETS = [
   './lang/de.js',
   './lang/en.js',
   './lang/zh.js',
+  './lang/zh_hant.js',
   './lang/hi.js',
   './lang/es.js',
   './lang/ar.js',
